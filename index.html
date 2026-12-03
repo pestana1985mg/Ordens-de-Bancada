@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bancada Eletrônica — Controle de Reparos & Procedimentos</title>
+    <!-- Carregamento do Tailwind CSS e fonte Inter -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#0f172a] text-[#f8fafc] font-sans antialiased pb-12 selection:bg-blue-500 selection:text-white">
+
+    <!-- CABEÇALHO PRINCIPAL -->
+    <header class="bg-[#1e293b] border-b border-[#334155] px-4 sm:px-6 py-4 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600/20 border border-blue-500/40 p-2 rounded-lg text-blue-400">
+                    <!-- Ícone SVG de Circuito / Bancada -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
+                        <span class="bg-blue-600 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">E-Gestor & Procedimentos</span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">Controle de análise visual, alimentação em bancada, componentes e retorno de reparo</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <button type="button" onclick="exportBackup()" class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-lg transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Exportar Backup (JSON)
+                </button>
+                <label class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    Importar Backup
+                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)">
+                </label>
+                <button type="button" onclick="openRepairModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg shadow-md shadow-blue-900/30 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Novo Equipamento / OS
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTAINER PRINCIPAL -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
+
+        <!-- PAINEL DE MÉTRICAS -->
+        <section id="metricsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mb-6"></section>
+
+        <!-- ABAS DE NAVEGAÇÃO -->
+        <nav class="flex gap-2 border-b border-[#334155] pb-3 mb-5 overflow-x-auto">
+            <button type="button" id="tab-os" onclick="switchTab('os')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white">
+                Ordens em Bancada (E-Gestor)
+            </button>
+            <button type="button" id="tab-kb" onclick="switchTab('kb')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]">
+                Biblioteca de Instruções de Bancada
+            </button>
+        </nav>
+
+        <!-- ABA 1: ORDENS EM BANCADA -->
+        <section id="view-os">
+            <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                <div class="relative flex-1">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="searchOS" oninput="renderOSList()" placeholder="Buscar por E-Gestor, Nº de Série, Modelo, Defeito ou Componente..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
+                </div>
+                <select id="filterStatus" onchange="renderOSList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm sm:w-60">
+                    <option value="">Todos os Status</option>
+                    <option value="Em análise">Em análise</option>
+                    <option value="Aguardando componente">Aguardando componente</option>
+                    <option value="Retorno / Em reparo">Retorno / Em reparo</option>
+                    <option value="Em validação">Em validação</option>
+                    <option value="Concluído">Concluído</option>
+                </select>
+            </div>
+
+            <div id="osListContainer"></div>
+        </section>
+
+        <!-- ABA 2: BIBLIOTECA DE INSTRUÇÕES DE BANCADA -->
+        <section id="view-kb" class="hidden">
+            <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                <div class="relative flex-1">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="searchKB" oninput="renderKBList()" placeholder="Buscar modelo de equipamento ou placa na biblioteca..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
+                </div>
+                <button type="button" onclick="openKBModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                    + Nova Instrução Padrão
+                </button>
+            </div>
+
+            <div id="kbGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: ORDEM DE SERVIÇO / EQUIPAMENTO EM BANCADA -->
+    <div id="repairModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden justify-center items-start p-3 sm:p-6 overflow-y-auto z-50">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl w-full max-w-4xl p-5 sm:p-6 shadow-2xl my-4">
+            <div class="flex justify-between items-center border-b border-[#334155] pb-4 mb-5 gap-3">
+                <h2 id="repairModalTitle" class="text-lg sm:text-xl font-bold text-white">Registro de Equipamento em Bancada</h2>
+                <button type="button" onclick="closeModal('repairModal')" class="bg-[#334155] hover:bg-[#475569] text-slate-200 px-3.5 py-2 rounded-lg text-sm font-semibold">Fechar</button>
+            </div>
+
+            <input type="hidden" id="osId">
+
+            <!-- Identificação do Equipamento -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Código E-Gestor *</label>
+                    <input type="text" id="osEgestor" placeholder="Ex: EG-2026-1045" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Número de Série (S/N) *</label>
+                    <input type="text" id="osSerial" placeholder="Ex: SN-884120" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Equipamento / Modelo *</label>
+                    <input type="text" id="osModel" placeholder="Ex: Módulo Interface CAN" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Status Atual</label>
+                    <select id="osStatus" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm">
+                        <option value="Em análise">Em análise</option>
+                        <option value="Aguardando componente">Aguardando componente</option>
+                        <option value="Retorno / Em reparo">Retorno / Em reparo</option>
+                        <option value="Em validação">Em validação</option>
+                        <option value="Concluído">Concluído</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 1: INSPEÇÃO VISUAL & INSTRUÇÕES DE BANCADA -->
+            <div class="bg-[#0f172a]/70 border border-[#334155] rounded-xl p-4 mb-5">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <h3 class="text-sm font-bold text-blue-400">1. Inspeção Visual & Instruções de Bancada (Alimentação e Testes)</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="kbTemplateSelect" onchange="applyKBTemplate()" class="bg-[#1e293b] border border-[#334155] text-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none">
+                            <option value="">Carregar instrução salva...</option>
+                        </select>
+                        <button type="button" onclick="saveCurrentAsKB()" class="bg-[#334155] hover:bg-[#475569] text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                            Salvar como Modelo
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Inspeção Visual Inicial (oxidação, trilha rompida, componente queimado, lacre)</label>
+                        <textarea id="osVisual" rows="2" placeholder="Descreva o estado físico da placa e conectorização antes de energizar..." class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg p-2.5 text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Procedimento de Alimentação em Bancada (pinagem, tensão, limite de corrente)</label>
+                        <textarea id="osPower" rows="3" placeholder="Ex: Conector J1 Pino 1 (+24VDC), Pino 2 (GND). Limitar fonte de bancada em 300mA. Verificar rails 5V (TP1) e 3.3V (TP2)." class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg p-2.5 text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Roteiro de Testes e Validação (sinais, comunicação, cargas simuladas)</label>
+                        <textarea id="osTests" rows="3" placeholder="Ex: Verificar LED PWR, medir oscilador, conectar jig CAN 250kbps e validar resposta ao frame 0x100..." class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg p-2.5 text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Fotos da Placa / Pinagem / Pontos de Teste (clique na imagem para ampliar)</label>
+                        <input type="file" id="osPhotoInput" accept="image/*" multiple onchange="handlePhotoUpload(event, 'os')" class="w-full bg-[#0f172a] border border-[#334155] text-slate-300 rounded-lg p-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
+                        <div id="osPhotoGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 2: COMPONENTES SOLICITADOS -->
+            <div class="bg-[#0f172a]/70 border border-[#334155] rounded-xl p-4 mb-5">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-sm font-bold text-blue-400">2. Componentes Solicitados para Substituição</h3>
+                    <button type="button" onclick="addComponentRow()" class="bg-[#334155] hover:bg-[#475569] text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                        + Adicionar Componente
+                    </button>
+                </div>
+                <div id="componentsContainer" class="space-y-2"></div>
+            </div>
+
+            <!-- SEÇÃO 3: DIÁRIO DE ANÁLISE & CONTINUIDADE -->
+            <div class="bg-[#0f172a]/70 border border-[#334155] rounded-xl p-4 mb-5">
+                <h3 class="text-sm font-bold text-blue-400 mb-3">3. Diário de Análise & Continuidade do Reparo</h3>
+                <div class="flex flex-col sm:flex-row gap-2 mb-3">
+                    <input type="text" id="newLogInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); addLogEntry();}" placeholder="Ex: Componente U4 chegou. Realizada troca e limpeza com álcool isopropílico. Partindo para validação..." class="flex-1 bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm">
+                    <button type="button" onclick="addLogEntry()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap">
+                        Registrar Nota
+                    </button>
+                </div>
+                <div id="osLogList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- RODAPÉ DO MODAL -->
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-[#334155]">
+                <button type="button" id="btnDeleteOS" onclick="confirmDeleteOS()" class="hidden bg-red-500/15 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                    Excluir Registro
+                </button>
+                <div class="flex gap-2.5 ml-auto">
+                    <button type="button" onclick="closeModal('repairModal')" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="saveOS()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-lg text-sm font-bold transition shadow-md">
+                        Salvar Equipamento
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: INSTRUÇÃO PADRÃO DE BANCADA (BIBLIOTECA) -->
+    <div id="kbModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden justify-center items-start p-3 sm:p-6 overflow-y-auto z-50">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl w-full max-w-3xl p-5 sm:p-6 shadow-2xl my-4">
+            <div class="flex justify-between items-center border-b border-[#334155] pb-4 mb-5">
+                <h2 id="kbModalTitle" class="text-lg sm:text-xl font-bold text-white">Instrução Padrão de Bancada</h2>
+                <button type="button" onclick="closeModal('kbModal')" class="bg-[#334155] hover:bg-[#475569] text-slate-200 px-3.5 py-2 rounded-lg text-sm font-semibold">Fechar</button>
+            </div>
+
+            <input type="hidden" id="kbId">
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nome do Equipamento / Placa *</label>
+                    <input type="text" id="kbModel" placeholder="Ex: Placa CPU Série 3000 (STM32F429)" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Procedimento de Alimentação em Bancada</label>
+                    <textarea id="kbPower" rows="3" placeholder="Pinagem, tensão nominal, consumo esperado em repouso, rails internos..." class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg p-2.5 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Roteiro Completo de Testes e Validação</label>
+                    <textarea id="kbTests" rows="4" placeholder="Comunicação serial/CAN/MVB, sinais de clock, JTAG/SWD, testes funcionais..." class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg p-2.5 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Fotos de Referência (Pinout / Pontos de Medição)</label>
+                    <input type="file" id="kbPhotoInput" accept="image/*" multiple onchange="handlePhotoUpload(event, 'kb')" class="w-full bg-[#0f172a] border border-[#334155] text-slate-300 rounded-lg p-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
+                    <div id="kbPhotoGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3"></div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-4 mt-5 border-t border-[#334155]">
+                <button type="button" id="btnDeleteKB" onclick="confirmDeleteKB()" class="hidden bg-red-500/15 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                    Excluir Modelo
+                </button>
+                <div class="flex gap-2.5 ml-auto">
+                    <button type="button" onclick="closeModal('kbModal')" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="saveKB()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-lg text-sm font-bold transition">
+                        Salvar Instrução
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SEM USAR confirm() NATIVO) -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/80 hidden justify-center items-center p-4 z-50">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-xl max-w-md w-full p-5 shadow-2xl">
+            <h3 class="text-base font-bold text-white mb-2">Confirmar Exclusão</h3>
+            <p id="confirmModalMsg" class="text-sm text-slate-300 mb-5">Tem certeza que deseja excluir este item?</p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeModal('confirmModal')" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2 rounded-lg text-sm font-semibold">Cancelar</button>
+                <button type="button" id="confirmModalBtn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Sim, Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST / CAIXA DE MENSAGEM (SEM USAR alert() NATIVO) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 max-w-sm bg-[#1e293b] border border-blue-500/50 text-white px-4 py-3 rounded-xl shadow-2xl hidden items-center gap-3 z-50 transition-all">
+        <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+        <p id="toastText" class="text-sm font-medium"></p>
+    </div>
+
+    <!-- LIGHTBOX PARA AMPLIAR FOTOS -->
+    <div id="lightbox" onclick="this.classList.add('hidden'); this.classList.remove('flex')" class="fixed inset-0 bg-black/95 hidden justify-center items-center flex-col p-4 z-50 cursor-zoom-out">
+        <img id="lightboxImg" src="" alt="Ampliação da placa" class="max-w-full max-h-[82vh] rounded-lg border border-slate-700 shadow-2xl">
+        <p id="lightboxCaption" class="text-slate-200 mt-3 text-sm font-medium"></p>
+    </div>
+
+    <script>
+        const STORAGE_KEY_OS = 'bancada_eletronica_os_demo_v1';
+        const STORAGE_KEY_KB = 'bancada_eletronica_kb_demo_v1';
+
+        // Gera imagens SVG ilustrativas em Data URI apenas para os dados iniciais de demonstração
+        function createDemoDiagramSVG(title, subtitle, accentColor) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+                <rect width="640" height="360" fill="#0b1324"/>
+                <rect x="24" y="24" width="592" height="312" rx="12" fill="#132238" stroke="${accentColor}" stroke-width="2"/>
+                <g stroke="#1e3a5f" stroke-width="1">
+                    <line x1="24" y1="90" x2="616" y2="90"/><line x1="24" y1="180" x2="616" y2="180"/><line x1="24" y1="270" x2="616" y2="270"/>
+                    <line x1="160" y1="24" x2="160" y2="336"/><line x1="320" y1="24" x2="320" y2="336"/><line x1="480" y1="24" x2="480" y2="336"/>
+                </g>
+                <rect x="65" y="115" width="90" height="130" rx="6" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+                <text x="110" y="105" fill="#93c5fd" font-family="monospace" font-size="13" text-anchor="middle">CONECTOR J1</text>
+                <circle cx="95" cy="145" r="7" fill="#ef4444"/><text x="112" y="149" fill="#f8fafc" font-family="monospace" font-size="12">1: +24V</text>
+                <circle cx="95" cy="180" r="7" fill="#64748b"/><text x="112" y="184" fill="#f8fafc" font-family="monospace" font-size="12">2: GND</text>
+                <circle cx="95" cy="215" r="7" fill="#eab308"/><text x="112" y="219" fill="#f8fafc" font-family="monospace" font-size="12">3: CAN_H</text>
+                <rect x="260" y="130" width="120" height="100" rx="8" fill="#1e293b" stroke="${accentColor}" stroke-width="2.5"/>
+                <text x="320" y="176" fill="#ffffff" font-family="monospace" font-size="14" font-weight="bold" text-anchor="middle">${title}</text>
+                <text x="320" y="198" fill="#94a3b8" font-family="monospace" font-size="11" text-anchor="middle">${subtitle}</text>
+                <circle cx="475" cy="145" r="10" fill="#10b981"/><text x="495" y="149" fill="#6ee7b7" font-family="monospace" font-size="12">TP1: 5.0V</text>
+                <circle cx="475" cy="195" r="10" fill="#3b82f6"/><text x="495" y="199" fill="#93c5fd" font-family="monospace" font-size="12">TP2: 3.3V</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        let osList = JSON.parse(localStorage.getItem(STORAGE_KEY_OS) || 'null');
+        let kbList = JSON.parse(localStorage.getItem(STORAGE_KEY_KB) || 'null');
+
+        let currentOSPhotos = [];
+        let currentOSComponents = [];
+        let currentOSLogs = [];
+        let currentKBPhotos = [];
+
+        // Inicializa dados realistas para demonstração
+        if (!osList || !kbList) {
+            const samplePhotoCAN = createDemoDiagramSVG('U4 - SN65HVD230', 'Pinout J1 & Test Points', '#3b82f6');
+            const samplePhotoCPU = createDemoDiagramSVG('STM32F429 + PMIC', 'Rails 3.3V / 1.2V Core', '#10b981');
+
+            kbList = [
+                {
+                    id: 'kb-demo-1',
+                    model: 'Módulo Interface CAN / RS232',
+                    power: 'Conector J1: Pino 1 = +24VDC, Pino 2 = GND.\nLimitar fonte de bancada em 300mA.\nConsumo normal em repouso: ~85mA.\nRails internos: 5.0V (TP1) e 3.3V (TP2).',
+                    tests: '1. Verificar LED PWR verde aceso.\n2. Medir cristal 8MHz no osciloscópio.\n3. Conectar jig CAN a 250kbps e validar resposta ao frame 0x100.\n4. Testar loopback RS232 a 115200 bps.',
+                    photos: [{ src: samplePhotoCAN, name: 'Pinout_J1_e_TPs.svg' }]
+                }
+            ];
+
+            osList = [
+                {
+                    id: 'os-demo-1',
+                    egestor: 'EG-2026-1045',
+                    serial: 'SN-884120',
+                    model: 'Módulo Interface CAN / RS232',
+                    status: 'Aguardando componente',
+                    visual: 'Placa sem sinais de umidade ou oxidação. Transceptor CAN (U4 - SN65HVD230) apresentando pequena trinca no encapsulamento próximo ao pino CAN_H.',
+                    power: 'Conector J1: Pino 1 = +24VDC, Pino 2 = GND.\nLimitar fonte de bancada em 300mA.\nConsumo normal em repouso: ~85mA.\nRails internos: 5.0V (TP1) e 3.3V (TP2).',
+                    tests: '1. Verificar LED PWR verde aceso.\n2. Conectar jig CAN a 250kbps e validar resposta ao frame 0x100.\n3. Testar loopback RS232 a 115200 bps.',
+                    photos: [{ src: samplePhotoCAN, name: 'Pinout_J1_e_TPs.svg' }],
+                    components: [
+                        { ref: 'U4', desc: 'CI Transceptor CAN SN65HVD230DR SOIC-8', qty: 2, status: 'Solicitado' },
+                        { ref: 'D3', desc: 'Diodo TVS Proteção Barramento SMBJ24CA', qty: 1, status: 'Chegou / Disponível' }
+                    ],
+                    logs: [
+                        { date: '03/12/2026 08:30', text: 'Análise inicial concluída: rail 3.3V em curto-circuito (12 ohms para GND). Isolado pino VCC do U4 e curto desapareceu. Solicitado U4 ao almoxarifado.' },
+                        { date: '02/12/2026 16:15', text: 'Equipamento recebido na bancada, efetuada limpeza preventiva e inspeção visual sob microscópio.' }
+                    ],
+                    updatedAt: new Date().toISOString()
+                },
+                {
+                    id: 'os-demo-2',
+                    egestor: 'EG-2026-1052',
+                    serial: 'SN-449012',
+                    model: 'Placa CPU Controladora MVB (MPC860T)',
+                    status: 'Em análise',
+                    visual: 'Capacitores eletrolíticos da etapa de entrada sem estufamento. Conector DB9 com pino 3 levemente oxidado.',
+                    power: 'Alimentação +24VDC nos pinos A1/B1 e GND em A2/B2. Consumo esperado ~240mA.',
+                    tests: 'Verificar boot via porta serial console (9600 bps) e leitura de status via JTAG.',
+                    photos: [],
+                    components: [],
+                    logs: [],
+                    updatedAt: new Date().toISOString()
+                }
+            ];
+            persistData();
+        }
+// ... existing code ... -->
+        function renderOSList() {
+            renderMetrics();
+            const query = document.getElementById('searchOS').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            const filtered = osList.filter(item => {
+                const matchStatus = !statusFilter || item.status === statusFilter;
+                const compText = (item.components || []).map(c => `${c.ref} ${c.desc}`).join(' ').toLowerCase();
+                const logsText = (item.logs || []).map(l => l.text).join(' ').toLowerCase();
+                const matchQuery = !query ||
+                    item.egestor.toLowerCase().includes(query) ||
+                    item.serial.toLowerCase().includes(query) ||
+                    item.model.toLowerCase().includes(query) ||
+                    (item.visual || '').toLowerCase().includes(query) ||
+                    compText.includes(query) ||
+                    logsText.includes(query);
+                return matchStatus && matchQuery;
+            });
+
+            const container = document.getElementById('osListContainer');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum equipamento encontrado com os filtros atuais.</div>`;
+                return;
+            }
+
+            const rowsHtml = filtered.map(item => `
+                <div onclick="openRepairModal('${item.id}')" class="grid grid-cols-2 md:grid-cols-[170px_200px_1fr_130px] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
+                    <div>
+                        <span class="font-mono text-xs sm:text-sm font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
+                            ${escapeHtml(item.egestor)}
+                        </span>
+                    </div>
+                    <div class="text-right md:text-left">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${getStatusBadgeClasses(item.status)}">
+                            ${escapeHtml(item.status)}
+                        </span>
+                    </div>
+                    <div class="col-span-2 md:col-span-1 font-semibold text-sm sm:text-base text-white truncate" title="${escapeHtml(item.model)}">
+                        ${escapeHtml(item.model)}
+                    </div>
+                    <div class="col-span-2 md:col-span-1 text-right">
+                        <button type="button" onclick="event.stopPropagation(); openRepairModal('${item.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition w-full md:w-auto">
+                            Abrir Ordem
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
+                    <div class="hidden md:grid md:grid-cols-[170px_200px_1fr_130px] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <div>E-Gestor</div>
+                        <div>Status</div>
+                        <div>Equipamento</div>
+                        <div class="text-right">Ação</div>
+                    </div>
+                    ${rowsHtml}
+                </div>
+            `;
+        }
+
+        function renderKBList() {
+            const query = document.getElementById('searchKB').value.toLowerCase().trim();
+            const filtered = kbList.filter(k =>
+                k.model.toLowerCase().includes(query) ||
+                (k.power || '').toLowerCase().includes(query) ||
+                (k.tests || '').toLowerCase().includes(query)
+            );
+
+            const grid = document.getElementById('kbGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhuma instrução padrão cadastrada.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(k => `
+                <div class="bg-[#1e293b] border border-[#334155] hover:border-slate-500 rounded-xl p-4 flex flex-col justify-between gap-4 transition">
+                    <div>
+                        <div class="flex justify-between items-center gap-2 mb-2">
+                            <span class="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-md">
+                                PROCEDIMENTO PADRÃO
+                            </span>
+                            <span class="text-xs text-slate-400">${(k.photos || []).length} foto(s)</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-2">${escapeHtml(k.model)}</h3>
+                        <div class="bg-[#0f172a] border-l-4 border-emerald-500 p-2.5 rounded-md text-xs text-slate-300 line-clamp-3">
+                            <strong>Alimentação:</strong> ${escapeHtml(k.power || 'Não informado')}
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center gap-2 pt-3 border-t border-[#334155]">
+                        <button type="button" onclick="openKBModal('${k.id}')" class="bg-[#334155] hover:bg-[#475569] text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+                            Editar / Ver Fotos
+                        </button>
+                        <button type="button" onclick="createOSFromKB('${k.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+                            Usar em Nova OS
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function persistData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_OS, JSON.stringify(osList));
+                localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(kbList));
+            } catch (e) {
+                showToast('Limite de armazenamento local atingido. Exporte um backup JSON e remova fotos antigas.', 'error');
+            }
+        }
+
+        function switchTab(tab) {
+            const tabOS = document.getElementById('tab-os');
+            const tabKB = document.getElementById('tab-kb');
+            const viewOS = document.getElementById('view-os');
+            const viewKB = document.getElementById('view-kb');
+
+            if (tab === 'os') {
+                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
+                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
+                viewOS.classList.remove('hidden');
+                viewKB.classList.add('hidden');
+                renderOSList();
+            } else {
+                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
+                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
+                viewKB.classList.remove('hidden');
+                viewOS.classList.add('hidden');
+                renderKBList();
+            }
+        }
+
+        function getStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Em análise': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                case 'Aguardando componente': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                case 'Retorno / Em reparo': return 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
+                case 'Em validação': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                case 'Concluído': return 'bg-slate-500/20 text-slate-300 border border-slate-500/30';
+                default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+            }
+        }
+
+        function renderMetrics() {
+            const counts = {
+                total: osList.length,
+                analise: osList.filter(x => x.status === 'Em análise').length,
+                aguardando: osList.filter(x => x.status === 'Aguardando componente').length,
+                retorno: osList.filter(x => x.status === 'Retorno / Em reparo' || x.status === 'Em validação').length,
+                concluido: osList.filter(x => x.status === 'Concluído').length
+            };
+
+            document.getElementById('metricsGrid').innerHTML = `
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Registros</div>
+                    <div class="text-2xl font-bold text-white mt-1">${counts.total}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em Análise</div>
+                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.analise}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Peças</div>
+                    <div class="text-2xl font-bold text-amber-400 mt-1">${counts.aguardando}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Retorno / Validação</div>
+                    <div class="text-2xl font-bold text-purple-400 mt-1">${counts.retorno}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4 col-span-2 sm:col-span-1">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Concluídos</div>
+                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.concluido}</div>
+                </div>
+            `;
+        }
+
+        function openRepairModal(id = null) {
+            populateKBSelect();
+            document.getElementById('osPhotoInput').value = '';
+            document.getElementById('newLogInput').value = '';
+            const btnDelete = document.getElementById('btnDeleteOS');
+
+            if (id) {
+                const item = osList.find(x => x.id === id);
+                if (!item) return;
+                document.getElementById('repairModalTitle').textContent = `Bancada — ${item.egestor} (S/N: ${item.serial})`;
+                document.getElementById('osId').value = item.id;
+                document.getElementById('osEgestor').value = item.egestor;
+                document.getElementById('osSerial').value = item.serial;
+                document.getElementById('osModel').value = item.model;
+                document.getElementById('osStatus').value = item.status;
+                document.getElementById('osVisual').value = item.visual || '';
+                document.getElementById('osPower').value = item.power || '';
+                document.getElementById('osTests').value = item.tests || '';
+                currentOSPhotos = JSON.parse(JSON.stringify(item.photos || []));
+                currentOSComponents = JSON.parse(JSON.stringify(item.components || []));
+                currentOSLogs = JSON.parse(JSON.stringify(item.logs || []));
+                btnDelete.classList.remove('hidden');
+            } else {
+                document.getElementById('repairModalTitle').textContent = 'Novo Equipamento em Bancada';
+                document.getElementById('osId').value = '';
+                document.getElementById('osEgestor').value = '';
+                document.getElementById('osSerial').value = '';
+                document.getElementById('osModel').value = '';
+                document.getElementById('osStatus').value = 'Em análise';
+                document.getElementById('osVisual').value = '';
+                document.getElementById('osPower').value = '';
+                document.getElementById('osTests').value = '';
+                currentOSPhotos = [];
+                currentOSComponents = [];
+                currentOSLogs = [];
+                btnDelete.classList.add('hidden');
+            }
+
+            renderPhotos('os');
+            renderComponents();
+            renderLogs();
+            openModal('repairModal');
+        }
+
+        function createOSFromKB(kbId) {
+            const kb = kbList.find(k => k.id === kbId);
+            openRepairModal();
+            if (kb) {
+                document.getElementById('osModel').value = kb.model;
+                document.getElementById('osPower').value = kb.power || '';
+                document.getElementById('osTests').value = kb.tests || '';
+                currentOSPhotos = JSON.parse(JSON.stringify(kb.photos || []));
+                renderPhotos('os');
+            }
+        }
+
+        function populateKBSelect() {
+            const sel = document.getElementById('kbTemplateSelect');
+            sel.innerHTML = '<option value="">Carregar instrução salva...</option>' +
+                kbList.map(k => `<option value="${k.id}">${escapeHtml(k.model)}</option>`).join('');
+        }
+
+        function applyKBTemplate() {
+            const kbId = document.getElementById('kbTemplateSelect').value;
+            if (!kbId) return;
+            const kb = kbList.find(k => k.id === kbId);
+            if (!kb) return;
+            if (!document.getElementById('osModel').value) document.getElementById('osModel').value = kb.model;
+            document.getElementById('osPower').value = kb.power || '';
+            document.getElementById('osTests').value = kb.tests || '';
+            if (kb.photos && kb.photos.length > 0) {
+                currentOSPhotos = [...currentOSPhotos, ...JSON.parse(JSON.stringify(kb.photos))];
+                renderPhotos('os');
+            }
+            showToast(`Modelo "${kb.model}" aplicado!`, 'success');
+        }
+
+        function saveCurrentAsKB() {
+            const model = document.getElementById('osModel').value.trim();
+            if (!model) {
+                showToast('Preencha o campo "Equipamento / Modelo" antes de salvar como modelo.', 'error');
+                return;
+            }
+            const power = document.getElementById('osPower').value.trim();
+            const tests = document.getElementById('osTests').value.trim();
+
+            const existingIndex = kbList.findIndex(k => k.model.toLowerCase() === model.toLowerCase());
+            const kbObj = {
+                id: existingIndex >= 0 ? kbList[existingIndex].id : 'kb-' + Date.now(),
+                model,
+                power,
+                tests,
+                photos: JSON.parse(JSON.stringify(currentOSPhotos))
+            };
+
+            if (existingIndex >= 0) {
+                kbList[existingIndex] = kbObj;
+            } else {
+                kbList.unshift(kbObj);
+            }
+            persistData();
+            populateKBSelect();
+            showToast(`Instrução padrão para "${model}" salva na Biblioteca!`, 'success');
+        }
+
+        function addComponentRow(comp = { ref: '', desc: '', qty: 1, status: 'Solicitado' }) {
+            currentOSComponents.push(comp);
+            renderComponents();
+        }
+
+        function renderComponents() {
+            const container = document.getElementById('componentsContainer');
+            if (currentOSComponents.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400">Nenhum componente adicionado para solicitação.</p>';
+                return;
+            }
+            container.innerHTML = currentOSComponents.map((c, idx) => `
+                <div class="grid grid-cols-1 sm:grid-cols-[100px_1fr_75px_145px_38px] gap-2 items-center">
+                    <input type="text" placeholder="Ref (Ex: U4)" value="${escapeHtml(c.ref)}" onchange="currentOSComponents[${idx}].ref = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs font-mono">
+                    <input type="text" placeholder="Componente / Código" value="${escapeHtml(c.desc)}" onchange="currentOSComponents[${idx}].desc = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
+                    <input type="number" min="1" value="${c.qty}" onchange="currentOSComponents[${idx}].qty = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
+                    <select onchange="currentOSComponents[${idx}].status = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2 py-2 text-xs">
+                        <option value="Solicitado" ${c.status === 'Solicitado' ? 'selected' : ''}>Solicitado</option>
+                        <option value="Chegou / Disponível" ${c.status === 'Chegou / Disponível' ? 'selected' : ''}>Chegou</option>
+                        <option value="Instalado" ${c.status === 'Instalado' ? 'selected' : ''}>Instalado</option>
+                    </select>
+                    <button type="button" onclick="removeComponent(${idx})" class="bg-red-500/15 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 rounded-lg p-2 text-xs font-bold transition flex justify-center items-center">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function removeComponent(idx) {
+            currentOSComponents.splice(idx, 1);
+            renderComponents();
+        }
+
+        function addLogEntry() {
+            const input = document.getElementById('newLogInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            currentOSLogs.unshift({ date: dateStr, text });
+            input.value = '';
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const list = document.getElementById('osLogList');
+            if (currentOSLogs.length === 0) {
+                list.innerHTML = '<p class="text-xs text-slate-400">Nenhuma anotação no histórico ainda.</p>';
+                return;
+            }
+            list.innerHTML = currentOSLogs.map((l, idx) => `
+                <div class="bg-[#0f172a] border-l-4 border-emerald-500 p-3 rounded-lg text-sm">
+                    <div class="flex justify-between items-center text-xs text-slate-400 mb-1">
+                        <span class="font-semibold text-slate-300">${escapeHtml(l.date)}</span>
+                        <button type="button" onclick="removeLog(${idx})" class="text-red-400 hover:text-red-300 text-xs">remover</button>
+                    </div>
+                    <p class="text-slate-200 leading-relaxed">${escapeHtml(l.text)}</p>
+                </div>
+            `).join('');
+        }
+
+        function removeLog(idx) {
+            currentOSLogs.splice(idx, 1);
+            renderLogs();
+        }
+
+        function handlePhotoUpload(event, target) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 900;
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                        const photoObj = { src: compressedDataUrl, name: file.name };
+
+                        if (target === 'os') {
+                            currentOSPhotos.push(photoObj);
+                            renderPhotos('os');
+                        } else {
+                            currentKBPhotos.push(photoObj);
+                            renderPhotos('kb');
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderPhotos(target) {
+            const arr = target === 'os' ? currentOSPhotos : currentKBPhotos;
+            const grid = document.getElementById(target === 'os' ? 'osPhotoGrid' : 'kbPhotoGrid');
+            grid.innerHTML = arr.map((p, idx) => `
+                <div class="relative rounded-lg overflow-hidden border border-[#334155] bg-black group">
+                    <img src="${p.src}" alt="${escapeHtml(p.name)}" onclick="openLightbox('${p.src}', '${escapeHtml(p.name)}')" class="w-full h-28 object-cover cursor-zoom-in group-hover:opacity-90 transition">
+                    <button type="button" onclick="removePhoto('${target}', ${idx})" class="absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-500 text-white px-2 py-0.5 text-xs font-bold rounded">✕</button>
+                    <div class="text-[11px] px-2 py-1 bg-[#0f172a] text-slate-400 truncate" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+                </div>
+            `).join('');
+        }
+
+        function removePhoto(target, idx) {
+            if (target === 'os') {
+                currentOSPhotos.splice(idx, 1);
+                renderPhotos('os');
+            } else {
+                currentKBPhotos.splice(idx, 1);
+                renderPhotos('kb');
+            }
+        }
+
+        function openLightbox(src, caption) {
+            const lb = document.getElementById('lightbox');
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxCaption').textContent = caption;
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+        }
+
+        function saveOS() {
+            const egestor = document.getElementById('osEgestor').value.trim();
+            const serial = document.getElementById('osSerial').value.trim();
+            const model = document.getElementById('osModel').value.trim();
+
+            if (!egestor || !serial || !model) {
+                showToast('Preencha os campos obrigatórios: E-Gestor, Nº de Série e Equipamento.', 'error');
+                return;
+            }
+
+            const pendingNote = document.getElementById('newLogInput').value.trim();
+            if (pendingNote) {
+                addLogEntry();
+            }
+
+            const id = document.getElementById('osId').value;
+            const record = {
+                id: id || 'os-' + Date.now(),
+                egestor,
+                serial,
+                model,
+                status: document.getElementById('osStatus').value,
+                visual: document.getElementById('osVisual').value.trim(),
+                power: document.getElementById('osPower').value.trim(),
+                tests: document.getElementById('osTests').value.trim(),
+                photos: currentOSPhotos,
+                components: currentOSComponents,
+                logs: currentOSLogs,
+                updatedAt: new Date().toISOString()
+            };
+
+            if (id) {
+                const idx = osList.findIndex(x => x.id === id);
+                if (idx >= 0) osList[idx] = record;
+            } else {
+                osList.unshift(record);
+            }
+
+            persistData();
+            closeModal('repairModal');
+            renderOSList();
+            showToast(`Ordem ${egestor} salva com sucesso!`, 'success');
+        }
+
+        function confirmDeleteOS() {
+            const id = document.getElementById('osId').value;
+            if (!id) return;
+            openConfirm('Deseja realmente excluir este registro de equipamento da bancada?', () => {
+                osList = osList.filter(x => x.id !== id);
+                persistData();
+                closeModal('repairModal');
+                renderOSList();
+                showToast('Registro excluído.', 'success');
+            });
+        }
+
+        function openKBModal(id = null) {
+            document.getElementById('kbPhotoInput').value = '';
+            const btnDelete = document.getElementById('btnDeleteKB');
+            if (id) {
+                const k = kbList.find(x => x.id === id);
+                if (!k) return;
+                document.getElementById('kbId').value = k.id;
+                document.getElementById('kbModel').value = k.model;
+                document.getElementById('kbPower').value = k.power || '';
+                document.getElementById('kbTests').value = k.tests || '';
+                currentKBPhotos = JSON.parse(JSON.stringify(k.photos || []));
+                btnDelete.classList.remove('hidden');
+            } else {
+                document.getElementById('kbId').value = '';
+                document.getElementById('kbModel').value = '';
+                document.getElementById('kbPower').value = '';
+                document.getElementById('kbTests').value = '';
+                currentKBPhotos = [];
+                btnDelete.classList.add('hidden');
+            }
+            renderPhotos('kb');
+            openModal('kbModal');
+        }
+
+        function saveKB() {
+            const model = document.getElementById('kbModel').value.trim();
+            if (!model) {
+                showToast('Informe o nome do Equipamento / Placa.', 'error');
+                return;
+            }
+            const id = document.getElementById('kbId').value;
+            const record = {
+                id: id || 'kb-' + Date.now(),
+                model,
+                power: document.getElementById('kbPower').value.trim(),
+                tests: document.getElementById('kbTests').value.trim(),
+                photos: currentKBPhotos
+            };
+
+            if (id) {
+                const idx = kbList.findIndex(x => x.id === id);
+                if (idx >= 0) kbList[idx] = record;
+            } else {
+                kbList.unshift(record);
+            }
+            persistData();
+            closeModal('kbModal');
+            renderKBList();
+            showToast('Instrução padrão salva na Biblioteca!', 'success');
+        }
+
+        function confirmDeleteKB() {
+            const id = document.getElementById('kbId').value;
+            if (!id) return;
+            openConfirm('Excluir esta instrução padrão da biblioteca?', () => {
+                kbList = kbList.filter(x => x.id !== id);
+                persistData();
+                closeModal('kbModal');
+                renderKBList();
+                showToast('Instrução removida.', 'success');
+            });
+        }
+
+        function openModal(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openConfirm(message, onConfirm) {
+            document.getElementById('confirmModalMsg').textContent = message;
+            const btn = document.getElementById('confirmModalBtn');
+            btn.onclick = () => {
+                closeModal('confirmModal');
+                onConfirm();
+            };
+            openModal('confirmModal');
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toastBox');
+            const dot = document.getElementById('toastDot');
+            document.getElementById('toastText').textContent = message;
+            dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (type === 'error' ? 'bg-red-500' : 'bg-emerald-400');
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+            }, 3500);
+        }
+
+        function exportBackup() {
+            const data = {
+                exportedAt: new Date().toISOString(),
+                osList,
+                kbList
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_bancada_egestor_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON exportado!', 'success');
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.osList)) osList = parsed.osList;
+                    if (Array.isArray(parsed.kbList)) kbList = parsed.kbList;
+                    persistData();
+                    renderOSList();
+                    renderKBList();
+                    showToast('Backup restaurado com sucesso!', 'success');
+                } catch (err) {
+                    showToast('Arquivo de backup inválido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        renderOSList();
+    </script>
+</body>
+</html>
