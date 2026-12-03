@@ -1,10 +1,21 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Bancada E-Gestor">
     <title>Bancada Eletrônica — Controle de Reparos & Procedimentos</title>
-    <!-- Carregamento do Tailwind CSS e fonte Inter -->
+
+    <!-- Link dinâmico para o Web App Manifest (PWA) -->
+    <link rel="manifest" id="pwaManifestLink">
+    <link rel="icon" type="image/png" id="pwaFavicon">
+    <link rel="apple-touch-icon" id="pwaAppleIcon">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
@@ -26,7 +37,6 @@
         <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center gap-3">
                 <div class="bg-blue-600/20 border border-blue-500/40 p-2 rounded-lg text-blue-400">
-                    <!-- Ícone SVG de Circuito / Bancada -->
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                     </svg>
@@ -41,9 +51,15 @@
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- Botão de Instalação PWA (aparece automaticamente no Android/Chrome quando instalável) -->
+                <button type="button" id="btnInstallPWA" onclick="installPWA()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-lg shadow-md shadow-emerald-900/40 transition items-center gap-1.5 animate-pulse">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    Instalar App
+                </button>
+
                 <button type="button" onclick="exportBackup()" class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-lg transition flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    Exportar Backup (JSON)
+                    Exportar Backup
                 </button>
                 <label class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-lg transition cursor-pointer flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
@@ -177,7 +193,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Fotos da Placa / Pinagem / Pontos de Teste (clique na imagem para ampliar)</label>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Fotos da Placa / Pinagem / Pontos de Teste (câmera ou galeria)</label>
                         <input type="file" id="osPhotoInput" accept="image/*" multiple onchange="handlePhotoUpload(event, 'os')" class="w-full bg-[#0f172a] border border-[#334155] text-slate-300 rounded-lg p-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
                         <div id="osPhotoGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3"></div>
                     </div>
@@ -273,7 +289,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SEM USAR confirm() NATIVO) -->
+    <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO -->
     <div id="confirmModal" class="fixed inset-0 bg-black/80 hidden justify-center items-center p-4 z-50">
         <div class="bg-[#1e293b] border border-[#334155] rounded-xl max-w-md w-full p-5 shadow-2xl">
             <h3 class="text-base font-bold text-white mb-2">Confirmar Exclusão</h3>
@@ -285,7 +301,7 @@
         </div>
     </div>
 
-    <!-- TOAST / CAIXA DE MENSAGEM (SEM USAR alert() NATIVO) -->
+    <!-- TOAST / CAIXA DE MENSAGEM -->
     <div id="toastBox" class="fixed bottom-5 right-5 max-w-sm bg-[#1e293b] border border-blue-500/50 text-white px-4 py-3 rounded-xl shadow-2xl hidden items-center gap-3 z-50 transition-all">
         <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
         <p id="toastText" class="text-sm font-medium"></p>
@@ -298,10 +314,128 @@
     </div>
 
     <script>
+        // =========================================================================
+        // 1. CONFIGURAÇÃO PWA (PERMITE INSTALAR COMO APP REAL NO ANDROID / CHROME)
+        // =========================================================================
+        let deferredInstallPrompt = null;
+
+        function generateAppIconDataURL(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Fundo escuro arredondado
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, size, size);
+
+            // Borda azul eletrônica
+            const pad = size * 0.1;
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = size * 0.05;
+            ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+            // Chip central
+            const chip = size * 0.42;
+            const chipPos = (size - chip) / 2;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(chipPos, chipPos, chip, chip);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = size * 0.035;
+            ctx.strokeRect(chipPos, chipPos, chip, chip);
+
+            // Texto "EG" no centro do chip
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.round(size * 0.22)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('EG', size / 2, size / 2 + size * 0.02);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function setupPWA() {
+            try {
+                const icon192 = generateAppIconDataURL(192);
+                const icon512 = generateAppIconDataURL(512);
+
+                document.getElementById('pwaFavicon').href = icon192;
+                document.getElementById('pwaAppleIcon').href = icon192;
+
+                const baseUrl = window.location.href.split('?')[0].split('#')[0];
+                const manifest = {
+                    id: baseUrl,
+                    name: 'Bancada Eletrônica — E-Gestor',
+                    short_name: 'Bancada EG',
+                    description: 'Controle de análise visual, alimentação em bancada, componentes e reparos.',
+                    start_url: baseUrl,
+                    scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
+                    display: 'standalone',
+                    orientation: 'portrait-primary',
+                    background_color: '#0f172a',
+                    theme_color: '#0f172a',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
+
+                // Registra um Service Worker mínimo para o Chrome habilitar a instalação nativa
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                    const swCode = `
+                        self.addEventListener('install', (e) => self.skipWaiting());
+                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                        self.addEventListener('fetch', (e) => {
+                            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                }
+            } catch (e) {
+                console.warn('PWA setup fallback:', e);
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('btnInstallPWA');
+            btn.classList.remove('hidden');
+            btn.classList.add('flex');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('btnInstallPWA');
+            btn.classList.add('hidden');
+            btn.classList.remove('flex');
+            showToast('Aplicativo instalado com sucesso no aparelho!', 'success');
+        });
+
+        async function installPWA() {
+            if (!deferredInstallPrompt) {
+                showToast('Abra o menu (⋮) do Chrome e toque em "Instalar aplicativo".', 'info');
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                deferredInstallPrompt = null;
+            }
+        }
+
+        setupPWA();
+
+        // =========================================================================
+        // 2. LÓGICA DO SISTEMA DE BANCADA ELETRÔNICA
+        // =========================================================================
         const STORAGE_KEY_OS = 'bancada_eletronica_os_demo_v1';
         const STORAGE_KEY_KB = 'bancada_eletronica_kb_demo_v1';
 
-        // Gera imagens SVG ilustrativas em Data URI apenas para os dados iniciais de demonstração
         function createDemoDiagramSVG(title, subtitle, accentColor) {
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
                 <rect width="640" height="360" fill="#0b1324"/>
@@ -332,10 +466,8 @@
         let currentOSLogs = [];
         let currentKBPhotos = [];
 
-        // Inicializa dados realistas para demonstração
         if (!osList || !kbList) {
             const samplePhotoCAN = createDemoDiagramSVG('U4 - SN65HVD230', 'Pinout J1 & Test Points', '#3b82f6');
-            const samplePhotoCPU = createDemoDiagramSVG('STM32F429 + PMIC', 'Rails 3.3V / 1.2V Core', '#10b981');
 
             kbList = [
                 {
@@ -385,7 +517,81 @@
             ];
             persistData();
         }
-// ... existing code ... -->
+
+        function persistData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_OS, JSON.stringify(osList));
+                localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(kbList));
+            } catch (e) {
+                showToast('Limite de armazenamento local atingido. Exporte um backup JSON e remova fotos antigas.', 'error');
+            }
+        }
+
+        function switchTab(tab) {
+            const tabOS = document.getElementById('tab-os');
+            const tabKB = document.getElementById('tab-kb');
+            const viewOS = document.getElementById('view-os');
+            const viewKB = document.getElementById('view-kb');
+
+            if (tab === 'os') {
+                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
+                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
+                viewOS.classList.remove('hidden');
+                viewKB.classList.add('hidden');
+                renderOSList();
+            } else {
+                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
+                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
+                viewKB.classList.remove('hidden');
+                viewOS.classList.add('hidden');
+                renderKBList();
+            }
+        }
+
+        function getStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Em análise': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                case 'Aguardando componente': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                case 'Retorno / Em reparo': return 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
+                case 'Em validação': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                case 'Concluído': return 'bg-slate-500/20 text-slate-300 border border-slate-500/30';
+                default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+            }
+        }
+
+        function renderMetrics() {
+            const counts = {
+                total: osList.length,
+                analise: osList.filter(x => x.status === 'Em análise').length,
+                aguardando: osList.filter(x => x.status === 'Aguardando componente').length,
+                retorno: osList.filter(x => x.status === 'Retorno / Em reparo' || x.status === 'Em validação').length,
+                concluido: osList.filter(x => x.status === 'Concluído').length
+            };
+
+            document.getElementById('metricsGrid').innerHTML = `
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Registros</div>
+                    <div class="text-2xl font-bold text-white mt-1">${counts.total}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em Análise</div>
+                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.analise}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Peças</div>
+                    <div class="text-2xl font-bold text-amber-400 mt-1">${counts.aguardando}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Retorno / Validação</div>
+                    <div class="text-2xl font-bold text-purple-400 mt-1">${counts.retorno}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4 col-span-2 sm:col-span-1">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Concluídos</div>
+                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.concluido}</div>
+                </div>
+            `;
+        }
+
         function renderOSList() {
             renderMetrics();
             const query = document.getElementById('searchOS').value.toLowerCase().trim();
@@ -485,80 +691,6 @@
                     </div>
                 </div>
             `).join('');
-        }
-
-        function persistData() {
-            try {
-                localStorage.setItem(STORAGE_KEY_OS, JSON.stringify(osList));
-                localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(kbList));
-            } catch (e) {
-                showToast('Limite de armazenamento local atingido. Exporte um backup JSON e remova fotos antigas.', 'error');
-            }
-        }
-
-        function switchTab(tab) {
-            const tabOS = document.getElementById('tab-os');
-            const tabKB = document.getElementById('tab-kb');
-            const viewOS = document.getElementById('view-os');
-            const viewKB = document.getElementById('view-kb');
-
-            if (tab === 'os') {
-                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
-                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
-                viewOS.classList.remove('hidden');
-                viewKB.classList.add('hidden');
-                renderOSList();
-            } else {
-                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
-                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
-                viewKB.classList.remove('hidden');
-                viewOS.classList.add('hidden');
-                renderKBList();
-            }
-        }
-
-        function getStatusBadgeClasses(status) {
-            switch (status) {
-                case 'Em análise': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
-                case 'Aguardando componente': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                case 'Retorno / Em reparo': return 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
-                case 'Em validação': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                case 'Concluído': return 'bg-slate-500/20 text-slate-300 border border-slate-500/30';
-                default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
-            }
-        }
-
-        function renderMetrics() {
-            const counts = {
-                total: osList.length,
-                analise: osList.filter(x => x.status === 'Em análise').length,
-                aguardando: osList.filter(x => x.status === 'Aguardando componente').length,
-                retorno: osList.filter(x => x.status === 'Retorno / Em reparo' || x.status === 'Em validação').length,
-                concluido: osList.filter(x => x.status === 'Concluído').length
-            };
-
-            document.getElementById('metricsGrid').innerHTML = `
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Registros</div>
-                    <div class="text-2xl font-bold text-white mt-1">${counts.total}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em Análise</div>
-                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.analise}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Peças</div>
-                    <div class="text-2xl font-bold text-amber-400 mt-1">${counts.aguardando}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Retorno / Validação</div>
-                    <div class="text-2xl font-bold text-purple-400 mt-1">${counts.retorno}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4 col-span-2 sm:col-span-1">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Concluídos</div>
-                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.concluido}</div>
-                </div>
-            `;
         }
 
         function openRepairModal(id = null) {
@@ -1002,3 +1134,4 @@
     </script>
 </body>
 </html>
+```
