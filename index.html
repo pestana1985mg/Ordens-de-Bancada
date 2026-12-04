@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -32,99 +31,160 @@
 </head>
 <body class="bg-[#0f172a] text-[#f8fafc] font-sans antialiased pb-12 selection:bg-blue-500 selection:text-white">
 
-    <!-- CABEÇALHO PRINCIPAL -->
-    <header class="bg-[#1e293b] border-b border-[#334155] px-4 sm:px-6 py-4 sticky top-0 z-40 shadow-lg">
-        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
-            <div class="flex items-center gap-3">
-                <div class="bg-blue-600/20 border border-blue-500/40 p-2 rounded-lg text-blue-400">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <!-- ===================================================================== -->
+    <!-- TELA DE LOGIN / ACESSO SEGURO NA NUVEM                                -->
+    <!-- ===================================================================== -->
+    <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl w-full max-w-md p-6 sm:p-8 shadow-2xl">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="bg-blue-600/20 border border-blue-500/40 p-2.5 rounded-xl text-blue-400">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                     </svg>
                 </div>
                 <div>
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                        <span class="bg-blue-600 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">E-Gestor & Procedimentos</span>
-                    </div>
-                    <p class="text-xs text-slate-400 hidden sm:block">Controle de análise visual, alimentação em bancada, componentes e retorno de reparo</p>
+                    <h1 class="text-xl font-bold text-white">Bancada Eletrônica</h1>
+                    <p class="text-xs text-slate-400">Acesso Sincronizado em Nuvem (E-Gestor)</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-                <!-- Botão de Instalação PWA (aparece automaticamente no Android/Chrome quando instalável) -->
-                <button type="button" id="btnInstallPWA" onclick="installPWA()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-lg shadow-md shadow-emerald-900/40 transition items-center gap-1.5 animate-pulse">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                    Instalar App
-                </button>
-
-                <button type="button" onclick="exportBackup()" class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-lg transition flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    Exportar Backup
-                </button>
-                <label class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-lg transition cursor-pointer flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                    Importar Backup
-                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)">
-                </label>
-                <button type="button" onclick="openRepairModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-lg shadow-md shadow-blue-900/30 transition flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    Novo Equipamento / OS
-                </button>
+            <!-- Aviso caso o usuário ainda não tenha colado a configuração do Firebase no GitHub -->
+            <div id="configWarningBox" class="hidden mb-5 bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 text-xs text-amber-200 leading-relaxed">
+                <strong class="block text-amber-400 mb-1">Configuração da Nuvem Pendente:</strong>
+                Para sincronizar entre PC e Android no GitHub Pages, cole os dados do seu projeto Firebase no bloco <code class="bg-black/40 px-1 py-0.5 rounded">FIREBASE_CONFIG_USUARIO</code> dentro do arquivo <code class="bg-black/40 px-1 py-0.5 rounded">index.html</code> (veja o guia ao lado).
             </div>
+
+            <form id="loginForm" onsubmit="handleEmailAuth(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">E-mail de Acesso</label>
+                    <input type="email" id="authEmail" required placeholder="seu-email@dominio.com" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Senha</label>
+                    <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-3.5 py-2.5 text-sm">
+                </div>
+
+                <div id="authErrorMsg" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-500/30 rounded-lg p-2.5"></div>
+
+                <div class="pt-1 flex flex-col gap-2.5">
+                    <button type="submit" id="btnLoginSubmit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-sm transition shadow-lg shadow-blue-900/30">
+                        Entrar na Bancada
+                    </button>
+                    <button type="button" onclick="handleRegisterAccount()" class="w-full bg-[#334155] hover:bg-[#475569] text-slate-200 font-semibold py-2.5 rounded-xl text-xs transition">
+                        Primeiro Acesso? Criar Minha Conta
+                    </button>
+                </div>
+            </form>
         </div>
-    </header>
+    </div>
 
-    <!-- CONTAINER PRINCIPAL -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
-
-        <!-- PAINEL DE MÉTRICAS -->
-        <section id="metricsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mb-6"></section>
-
-        <!-- ABAS DE NAVEGAÇÃO -->
-        <nav class="flex gap-2 border-b border-[#334155] pb-3 mb-5 overflow-x-auto">
-            <button type="button" id="tab-os" onclick="switchTab('os')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white">
-                Ordens em Bancada (E-Gestor)
-            </button>
-            <button type="button" id="tab-kb" onclick="switchTab('kb')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]">
-                Biblioteca de Instruções de Bancada
-            </button>
-        </nav>
-
-        <!-- ABA 1: ORDENS EM BANCADA -->
-        <section id="view-os">
-            <div class="flex flex-col sm:flex-row gap-3 mb-6">
-                <div class="relative flex-1">
-                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    <input type="text" id="searchOS" oninput="renderOSList()" placeholder="Buscar por E-Gestor, Nº de Série, Modelo, Defeito ou Componente..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
+    <!-- ===================================================================== -->
+    <!-- APLICATIVO PRINCIPAL (EXIBIDO APÓS LOGIN)                             -->
+    <!-- ===================================================================== -->
+    <div id="appShell" class="hidden">
+        <!-- CABEÇALHO PRINCIPAL -->
+        <header class="bg-[#1e293b] border-b border-[#334155] px-4 sm:px-6 py-4 sticky top-0 z-40 shadow-lg">
+            <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600/20 border border-blue-500/40 p-2 rounded-lg text-blue-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
+                            <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Nuvem Sincronizada
+                            </span>
+                        </div>
+                        <p id="loggedUserLabel" class="text-xs text-slate-400 mt-0.5">Conectado</p>
+                    </div>
                 </div>
-                <select id="filterStatus" onchange="renderOSList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm sm:w-60">
-                    <option value="">Todos os Status</option>
-                    <option value="Em análise">Em análise</option>
-                    <option value="Aguardando componente">Aguardando componente</option>
-                    <option value="Retorno / Em reparo">Retorno / Em reparo</option>
-                    <option value="Em validação">Em validação</option>
-                    <option value="Concluído">Concluído</option>
-                </select>
+
+                <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                    <!-- Botão de Instalação PWA -->
+                    <button type="button" id="btnInstallPWA" onclick="installPWA()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow-md transition items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                        Instalar App
+                    </button>
+
+                    <button type="button" onclick="exportBackup()" class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs font-semibold px-3 py-2 rounded-lg transition flex items-center gap-1.5" title="Baixar cópia JSON de segurança">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span class="hidden sm:inline">Backup</span>
+                    </button>
+
+                    <label class="bg-[#334155] hover:bg-[#475569] text-slate-100 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5" title="Importar backup JSON para a nuvem">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        <span class="hidden sm:inline">Restaurar</span>
+                        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)">
+                    </label>
+
+                    <button type="button" onclick="openRepairModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg shadow-md shadow-blue-900/30 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Nova Ordem
+                    </button>
+
+                    <button type="button" onclick="handleLogout()" class="bg-red-500/15 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 text-xs font-semibold px-3 py-2 rounded-lg transition">
+                        Sair
+                    </button>
+                </div>
             </div>
+        </header>
 
-            <div id="osListContainer"></div>
-        </section>
+        <!-- CONTAINER PRINCIPAL -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
 
-        <!-- ABA 2: BIBLIOTECA DE INSTRUÇÕES DE BANCADA -->
-        <section id="view-kb" class="hidden">
-            <div class="flex flex-col sm:flex-row gap-3 mb-6">
-                <div class="relative flex-1">
-                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    <input type="text" id="searchKB" oninput="renderKBList()" placeholder="Buscar modelo de equipamento ou placa na biblioteca..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
-                </div>
-                <button type="button" onclick="openKBModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
-                    + Nova Instrução Padrão
+            <!-- PAINEL DE MÉTRICAS -->
+            <section id="metricsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6"></section>
+
+            <!-- ABAS DE NAVEGAÇÃO -->
+            <nav class="flex gap-2 border-b border-[#334155] pb-3 mb-5 overflow-x-auto">
+                <button type="button" id="tab-os" onclick="switchTab('os')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white">
+                    Ordens em Bancada (E-Gestor)
                 </button>
-            </div>
+                <button type="button" id="tab-kb" onclick="switchTab('kb')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]">
+                    Biblioteca de Instruções de Bancada
+                </button>
+            </nav>
 
-            <div id="kbGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        </section>
-    </main>
+            <!-- ABA 1: ORDENS EM BANCADA -->
+            <section id="view-os">
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <div class="relative flex-1">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" id="searchOS" oninput="renderOSList()" placeholder="Buscar por E-Gestor, Nº de Série, Modelo, Defeito ou Componente..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
+                    </div>
+                    <select id="filterStatus" onchange="renderOSList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm sm:w-60">
+                        <option value="">Todos os Status</option>
+                        <option value="Aguardando Proposta">Aguardando Proposta</option>
+                        <option value="Aguardando componentes">Aguardando componentes</option>
+                        <option value="Reparado">Reparado</option>
+                    </select>
+                </div>
+
+                <div id="osListContainer">
+                    <div class="text-center py-12 text-slate-400">Carregando registros da nuvem...</div>
+                </div>
+            </section>
+
+            <!-- ABA 2: BIBLIOTECA DE INSTRUÇÕES DE BANCADA -->
+            <section id="view-kb" class="hidden">
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <div class="relative flex-1">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" id="searchKB" oninput="renderKBList()" placeholder="Buscar modelo de equipamento ou placa na biblioteca..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
+                    </div>
+                    <button type="button" onclick="openKBModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                        + Nova Instrução Padrão
+                    </button>
+                </div>
+
+                <div id="kbGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </section>
+        </main>
+    </div>
 
     <!-- MODAL 1: ORDEM DE SERVIÇO / EQUIPAMENTO EM BANCADA -->
     <div id="repairModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden justify-center items-start p-3 sm:p-6 overflow-y-auto z-50">
@@ -153,11 +213,9 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1.5">Status Atual</label>
                     <select id="osStatus" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm">
-                        <option value="Em análise">Em análise</option>
-                        <option value="Aguardando componente">Aguardando componente</option>
-                        <option value="Retorno / Em reparo">Retorno / Em reparo</option>
-                        <option value="Em validação">Em validação</option>
-                        <option value="Concluído">Concluído</option>
+                        <option value="Aguardando Proposta">Aguardando Proposta</option>
+                        <option value="Aguardando componentes">Aguardando componentes</option>
+                        <option value="Reparado">Reparado</option>
                     </select>
                 </div>
             </div>
@@ -232,8 +290,8 @@
                     <button type="button" onclick="closeModal('repairModal')" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
                         Cancelar
                     </button>
-                    <button type="button" onclick="saveOS()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-lg text-sm font-bold transition shadow-md">
-                        Salvar Equipamento
+                    <button type="button" id="btnSaveOS" onclick="saveOS()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-lg text-sm font-bold transition shadow-md">
+                        Salvar na Nuvem
                     </button>
                 </div>
             </div>
@@ -282,7 +340,7 @@
                         Cancelar
                     </button>
                     <button type="button" onclick="saveKB()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-lg text-sm font-bold transition">
-                        Salvar Instrução
+                        Salvar na Nuvem
                     </button>
                 </div>
             </div>
@@ -313,221 +371,212 @@
         <p id="lightboxCaption" class="text-slate-200 mt-3 text-sm font-medium"></p>
     </div>
 
-    <script>
-        // =========================================================================
-        // 1. CONFIGURAÇÃO PWA (PERMITE INSTALAR COMO APP REAL NO ANDROID / CHROME)
-        // =========================================================================
-        let deferredInstallPrompt = null;
-
-        function generateAppIconDataURL(size) {
-            const canvas = document.createElement('canvas');
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-
-            // Fundo escuro arredondado
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, size, size);
-
-            // Borda azul eletrônica
-            const pad = size * 0.1;
-            ctx.strokeStyle = '#3b82f6';
-            ctx.lineWidth = size * 0.05;
-            ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-
-            // Chip central
-            const chip = size * 0.42;
-            const chipPos = (size - chip) / 2;
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(chipPos, chipPos, chip, chip);
-            ctx.strokeStyle = '#10b981';
-            ctx.lineWidth = size * 0.035;
-            ctx.strokeRect(chipPos, chipPos, chip, chip);
-
-            // Texto "EG" no centro do chip
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `bold ${Math.round(size * 0.22)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('EG', size / 2, size / 2 + size * 0.02);
-
-            return canvas.toDataURL('image/png');
-        }
-
-        function setupPWA() {
-            try {
-                const icon192 = generateAppIconDataURL(192);
-                const icon512 = generateAppIconDataURL(512);
-
-                document.getElementById('pwaFavicon').href = icon192;
-                document.getElementById('pwaAppleIcon').href = icon192;
-
-                const baseUrl = window.location.href.split('?')[0].split('#')[0];
-                const manifest = {
-                    id: baseUrl,
-                    name: 'Bancada Eletrônica — E-Gestor',
-                    short_name: 'Bancada EG',
-                    description: 'Controle de análise visual, alimentação em bancada, componentes e reparos.',
-                    start_url: baseUrl,
-                    scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
-                    display: 'standalone',
-                    orientation: 'portrait-primary',
-                    background_color: '#0f172a',
-                    theme_color: '#0f172a',
-                    icons: [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
-
-                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
-
-                // Registra um Service Worker mínimo para o Chrome habilitar a instalação nativa
-                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-                    const swCode = `
-                        self.addEventListener('install', (e) => self.skipWaiting());
-                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-                        self.addEventListener('fetch', (e) => {
-                            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-                        });
-                    `;
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-                }
-            } catch (e) {
-                console.warn('PWA setup fallback:', e);
-            }
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            const btn = document.getElementById('btnInstallPWA');
-            btn.classList.remove('hidden');
-            btn.classList.add('flex');
-        });
-
-        window.addEventListener('appinstalled', () => {
-            deferredInstallPrompt = null;
-            const btn = document.getElementById('btnInstallPWA');
-            btn.classList.add('hidden');
-            btn.classList.remove('flex');
-            showToast('Aplicativo instalado com sucesso no aparelho!', 'success');
-        });
-
-        async function installPWA() {
-            if (!deferredInstallPrompt) {
-                showToast('Abra o menu (⋮) do Chrome e toque em "Instalar aplicativo".', 'info');
-                return;
-            }
-            deferredInstallPrompt.prompt();
-            const { outcome } = await deferredInstallPrompt.userChoice;
-            if (outcome === 'accepted') {
-                deferredInstallPrompt = null;
-            }
-        }
-
-        setupPWA();
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
-        // 2. LÓGICA DO SISTEMA DE BANCADA ELETRÔNICA
+        // COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE (PARA USO NO GITHUB)
         // =========================================================================
-        const STORAGE_KEY_OS = 'bancada_eletronica_os_demo_v1';
-        const STORAGE_KEY_KB = 'bancada_eletronica_kb_demo_v1';
+        const FIREBASE_CONFIG_USUARIO = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+        // =========================================================================
 
-        function createDemoDiagramSVG(title, subtitle, accentColor) {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
-                <rect width="640" height="360" fill="#0b1324"/>
-                <rect x="24" y="24" width="592" height="312" rx="12" fill="#132238" stroke="${accentColor}" stroke-width="2"/>
-                <g stroke="#1e3a5f" stroke-width="1">
-                    <line x1="24" y1="90" x2="616" y2="90"/><line x1="24" y1="180" x2="616" y2="180"/><line x1="24" y1="270" x2="616" y2="270"/>
-                    <line x1="160" y1="24" x2="160" y2="336"/><line x1="320" y1="24" x2="320" y2="336"/><line x1="480" y1="24" x2="480" y2="336"/>
-                </g>
-                <rect x="65" y="115" width="90" height="130" rx="6" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
-                <text x="110" y="105" fill="#93c5fd" font-family="monospace" font-size="13" text-anchor="middle">CONECTOR J1</text>
-                <circle cx="95" cy="145" r="7" fill="#ef4444"/><text x="112" y="149" fill="#f8fafc" font-family="monospace" font-size="12">1: +24V</text>
-                <circle cx="95" cy="180" r="7" fill="#64748b"/><text x="112" y="184" fill="#f8fafc" font-family="monospace" font-size="12">2: GND</text>
-                <circle cx="95" cy="215" r="7" fill="#eab308"/><text x="112" y="219" fill="#f8fafc" font-family="monospace" font-size="12">3: CAN_H</text>
-                <rect x="260" y="130" width="120" height="100" rx="8" fill="#1e293b" stroke="${accentColor}" stroke-width="2.5"/>
-                <text x="320" y="176" fill="#ffffff" font-family="monospace" font-size="14" font-weight="bold" text-anchor="middle">${title}</text>
-                <text x="320" y="198" fill="#94a3b8" font-family="monospace" font-size="11" text-anchor="middle">${subtitle}</text>
-                <circle cx="475" cy="145" r="10" fill="#10b981"/><text x="495" y="149" fill="#6ee7b7" font-family="monospace" font-size="12">TP1: 5.0V</text>
-                <circle cx="475" cy="195" r="10" fill="#3b82f6"/><text x="495" y="199" fill="#93c5fd" font-family="monospace" font-size="12">TP2: 3.3V</text>
-            </svg>`;
-            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        let firebaseConfig = null;
+        let isPreviewEnvironment = false;
+
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            firebaseConfig = JSON.parse(__firebase_config);
+            isPreviewEnvironment = true;
+        } else if (FIREBASE_CONFIG_USUARIO.apiKey && FIREBASE_CONFIG_USUARIO.projectId) {
+            firebaseConfig = FIREBASE_CONFIG_USUARIO;
         }
 
-        let osList = JSON.parse(localStorage.getItem(STORAGE_KEY_OS) || 'null');
-        let kbList = JSON.parse(localStorage.getItem(STORAGE_KEY_KB) || 'null');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bancada-eletronica-prod';
 
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let unsubOS = null;
+        let unsubKB = null;
+
+        let osList = [];
+        let kbList = [];
         let currentOSPhotos = [];
         let currentOSComponents = [];
         let currentOSLogs = [];
         let currentKBPhotos = [];
 
-        if (!osList || !kbList) {
-            const samplePhotoCAN = createDemoDiagramSVG('U4 - SN65HVD230', 'Pinout J1 & Test Points', '#3b82f6');
+        // Inicializa Firebase se configurado
+        if (firebaseConfig) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
 
-            kbList = [
-                {
-                    id: 'kb-demo-1',
-                    model: 'Módulo Interface CAN / RS232',
-                    power: 'Conector J1: Pino 1 = +24VDC, Pino 2 = GND.\nLimitar fonte de bancada em 300mA.\nConsumo normal em repouso: ~85mA.\nRails internos: 5.0V (TP1) e 3.3V (TP2).',
-                    tests: '1. Verificar LED PWR verde aceso.\n2. Medir cristal 8MHz no osciloscópio.\n3. Conectar jig CAN a 250kbps e validar resposta ao frame 0x100.\n4. Testar loopback RS232 a 115200 bps.',
-                    photos: [{ src: samplePhotoCAN, name: 'Pinout_J1_e_TPs.svg' }]
-                }
-            ];
-
-            osList = [
-                {
-                    id: 'os-demo-1',
-                    egestor: 'EG-2026-1045',
-                    serial: 'SN-884120',
-                    model: 'Módulo Interface CAN / RS232',
-                    status: 'Aguardando componente',
-                    visual: 'Placa sem sinais de umidade ou oxidação. Transceptor CAN (U4 - SN65HVD230) apresentando pequena trinca no encapsulamento próximo ao pino CAN_H.',
-                    power: 'Conector J1: Pino 1 = +24VDC, Pino 2 = GND.\nLimitar fonte de bancada em 300mA.\nConsumo normal em repouso: ~85mA.\nRails internos: 5.0V (TP1) e 3.3V (TP2).',
-                    tests: '1. Verificar LED PWR verde aceso.\n2. Conectar jig CAN a 250kbps e validar resposta ao frame 0x100.\n3. Testar loopback RS232 a 115200 bps.',
-                    photos: [{ src: samplePhotoCAN, name: 'Pinout_J1_e_TPs.svg' }],
-                    components: [
-                        { ref: 'U4', desc: 'CI Transceptor CAN SN65HVD230DR SOIC-8', qty: 2, status: 'Solicitado' },
-                        { ref: 'D3', desc: 'Diodo TVS Proteção Barramento SMBJ24CA', qty: 1, status: 'Chegou / Disponível' }
-                    ],
-                    logs: [
-                        { date: '03/12/2026 08:30', text: 'Análise inicial concluída: rail 3.3V em curto-circuito (12 ohms para GND). Isolado pino VCC do U4 e curto desapareceu. Solicitado U4 ao almoxarifado.' },
-                        { date: '02/12/2026 16:15', text: 'Equipamento recebido na bancada, efetuada limpeza preventiva e inspeção visual sob microscópio.' }
-                    ],
-                    updatedAt: new Date().toISOString()
-                },
-                {
-                    id: 'os-demo-2',
-                    egestor: 'EG-2026-1052',
-                    serial: 'SN-449012',
-                    model: 'Placa CPU Controladora MVB (MPC860T)',
-                    status: 'Em análise',
-                    visual: 'Capacitores eletrolíticos da etapa de entrada sem estufamento. Conector DB9 com pino 3 levemente oxidado.',
-                    power: 'Alimentação +24VDC nos pinos A1/B1 e GND em A2/B2. Consumo esperado ~240mA.',
-                    tests: 'Verificar boot via porta serial console (9600 bps) e leitura de status via JTAG.',
-                    photos: [],
-                    components: [],
-                    logs: [],
-                    updatedAt: new Date().toISOString()
-                }
-            ];
-            persistData();
-        }
-
-        function persistData() {
-            try {
-                localStorage.setItem(STORAGE_KEY_OS, JSON.stringify(osList));
-                localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(kbList));
-            } catch (e) {
-                showToast('Limite de armazenamento local atingido. Exporte um backup JSON e remova fotos antigas.', 'error');
+            // Se estiver rodando na prévia integrada, autentica automaticamente
+            if (isPreviewEnvironment) {
+                (async () => {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (err) {
+                        console.error('Erro auth prévia:', err);
+                    }
+                })();
             }
+
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    document.getElementById('authScreen').classList.add('hidden');
+                    document.getElementById('appShell').classList.remove('hidden');
+                    document.getElementById('loggedUserLabel').textContent = user.email
+                        ? `Conectado como: ${user.email}`
+                        : 'Conectado (Sessão de Demonstração na Nuvem)';
+                    startCloudSync(user.uid);
+                } else {
+                    if (unsubOS) { unsubOS(); unsubOS = null; }
+                    if (unsubKB) { unsubKB(); unsubKB = null; }
+                    document.getElementById('appShell').classList.add('hidden');
+                    document.getElementById('authScreen').classList.remove('hidden');
+                }
+            });
+        } else {
+            // Mostra aviso na tela de login orientando a colar as chaves do Firebase
+            document.getElementById('configWarningBox').classList.remove('hidden');
         }
 
-        function switchTab(tab) {
+        // =========================================================================
+        // FUNÇÕES DE AUTENTICAÇÃO (LOGIN / CADASTRO / SAIR)
+        // =========================================================================
+        window.handleEmailAuth = async function(e) {
+            e.preventDefault();
+            if (!auth) {
+                showAuthError('Cole primeiro a configuração do Firebase no arquivo index.html.');
+                return;
+            }
+            const email = document.getElementById('authEmail').value.trim();
+            const pass = document.getElementById('authPassword').value;
+            hideAuthError();
+
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                showToast('Login realizado! Sincronizando dados...', 'success');
+            } catch (err) {
+                showAuthError('E-mail ou senha inválidos (ou conta ainda não criada).');
+            }
+        };
+
+        window.handleRegisterAccount = async function() {
+            if (!auth) {
+                showAuthError('Cole primeiro a configuração do Firebase no arquivo index.html.');
+                return;
+            }
+            const email = document.getElementById('authEmail').value.trim();
+            const pass = document.getElementById('authPassword').value;
+            if (!email || pass.length < 6) {
+                showAuthError('Digite um e-mail válido e uma senha com pelo menos 6 caracteres para criar sua conta.');
+                return;
+            }
+            hideAuthError();
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, pass);
+                showToast('Conta criada com sucesso! Bem-vindo à bancada.', 'success');
+            } catch (err) {
+                if (err.code === 'auth/email-already-in-use') {
+                    showAuthError('Este e-mail já está cadastrado. Clique em "Entrar na Bancada".');
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    showAuthError('Ative o login por "E-mail/senha" no painel Authentication do Firebase.');
+                } else {
+                    showAuthError('Erro ao criar conta: ' + err.message);
+                }
+            }
+        };
+
+        window.handleLogout = async function() {
+            if (!auth) return;
+            await signOut(auth);
+            showToast('Você saiu da conta.', 'info');
+        };
+
+        function showAuthError(msg) {
+            const box = document.getElementById('authErrorMsg');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideAuthError() {
+            document.getElementById('authErrorMsg').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // SINCRONIZAÇÃO EM TEMPO REAL COM FIRESTORE (PC <-> ANDROID)
+        // =========================================================================
+        function startCloudSync(userId) {
+            if (!db || !userId) return;
+
+            const osColRef = collection(db, 'artifacts', appId, 'users', userId, 'ordens_bancada');
+            const kbColRef = collection(db, 'artifacts', appId, 'users', userId, 'instrucoes_padrao');
+
+            unsubOS = onSnapshot(osColRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    items.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Ordena em memória pelos mais recentes
+                items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+                osList = items;
+                renderOSList();
+            }, (error) => {
+                console.error('Erro ao ler ordens na nuvem:', error);
+                showToast('Erro de permissão no Firestore. Verifique as regras do banco.', 'error');
+            });
+
+            unsubKB = onSnapshot(kbColRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    items.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                items.sort((a, b) => (a.model || '').localeCompare(b.model || ''));
+                kbList = items;
+                renderKBList();
+                populateKBSelect();
+            }, (error) => {
+                console.error('Erro ao ler biblioteca na nuvem:', error);
+            });
+        }
+
+        // =========================================================================
+        // NAVEGAÇÃO E RENDERIZAÇÃO DA INTERFACE
+        // =========================================================================
+        window.switchTab = function(tab) {
             const tabOS = document.getElementById('tab-os');
             const tabKB = document.getElementById('tab-kb');
             const viewOS = document.getElementById('view-os');
@@ -546,15 +595,13 @@
                 viewOS.classList.add('hidden');
                 renderKBList();
             }
-        }
+        };
 
         function getStatusBadgeClasses(status) {
             switch (status) {
-                case 'Em análise': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
-                case 'Aguardando componente': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                case 'Retorno / Em reparo': return 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
-                case 'Em validação': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                case 'Concluído': return 'bg-slate-500/20 text-slate-300 border border-slate-500/30';
+                case 'Aguardando Proposta': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                case 'Aguardando componentes': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                case 'Reparado': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                 default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
             }
         }
@@ -562,37 +609,33 @@
         function renderMetrics() {
             const counts = {
                 total: osList.length,
-                analise: osList.filter(x => x.status === 'Em análise').length,
-                aguardando: osList.filter(x => x.status === 'Aguardando componente').length,
-                retorno: osList.filter(x => x.status === 'Retorno / Em reparo' || x.status === 'Em validação').length,
-                concluido: osList.filter(x => x.status === 'Concluído').length
+                proposta: osList.filter(x => x.status === 'Aguardando Proposta').length,
+                componentes: osList.filter(x => x.status === 'Aguardando componentes').length,
+                reparado: osList.filter(x => x.status === 'Reparado').length
             };
 
-            document.getElementById('metricsGrid').innerHTML = `
+            const grid = document.getElementById('metricsGrid');
+            grid.innerHTML = `
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
                     <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Registros</div>
                     <div class="text-2xl font-bold text-white mt-1">${counts.total}</div>
                 </div>
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Em Análise</div>
-                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.analise}</div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Proposta</div>
+                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.proposta}</div>
                 </div>
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Peças</div>
-                    <div class="text-2xl font-bold text-amber-400 mt-1">${counts.aguardando}</div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Componentes</div>
+                    <div class="text-2xl font-bold text-amber-400 mt-1">${counts.componentes}</div>
                 </div>
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Retorno / Validação</div>
-                    <div class="text-2xl font-bold text-purple-400 mt-1">${counts.retorno}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4 col-span-2 sm:col-span-1">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Concluídos</div>
-                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.concluido}</div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reparados</div>
+                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.reparado}</div>
                 </div>
             `;
         }
 
-        function renderOSList() {
+        window.renderOSList = function() {
             renderMetrics();
             const query = document.getElementById('searchOS').value.toLowerCase().trim();
             const statusFilter = document.getElementById('filterStatus').value;
@@ -602,9 +645,9 @@
                 const compText = (item.components || []).map(c => `${c.ref} ${c.desc}`).join(' ').toLowerCase();
                 const logsText = (item.logs || []).map(l => l.text).join(' ').toLowerCase();
                 const matchQuery = !query ||
-                    item.egestor.toLowerCase().includes(query) ||
-                    item.serial.toLowerCase().includes(query) ||
-                    item.model.toLowerCase().includes(query) ||
+                    (item.egestor || '').toLowerCase().includes(query) ||
+                    (item.serial || '').toLowerCase().includes(query) ||
+                    (item.model || '').toLowerCase().includes(query) ||
                     (item.visual || '').toLowerCase().includes(query) ||
                     compText.includes(query) ||
                     logsText.includes(query);
@@ -613,7 +656,7 @@
 
             const container = document.getElementById('osListContainer');
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum equipamento encontrado com os filtros atuais.</div>`;
+                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum equipamento encontrado. Clique em "+ Nova Ordem" para cadastrar.</div>`;
                 return;
             }
 
@@ -651,19 +694,19 @@
                     ${rowsHtml}
                 </div>
             `;
-        }
+        };
 
-        function renderKBList() {
+        window.renderKBList = function() {
             const query = document.getElementById('searchKB').value.toLowerCase().trim();
             const filtered = kbList.filter(k =>
-                k.model.toLowerCase().includes(query) ||
+                (k.model || '').toLowerCase().includes(query) ||
                 (k.power || '').toLowerCase().includes(query) ||
                 (k.tests || '').toLowerCase().includes(query)
             );
 
             const grid = document.getElementById('kbGrid');
             if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhuma instrução padrão cadastrada.</div>`;
+                grid.innerHTML = `<div class="col-span-full text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhuma instrução padrão cadastrada na nuvem ainda.</div>`;
                 return;
             }
 
@@ -691,9 +734,12 @@
                     </div>
                 </div>
             `).join('');
-        }
+        };
 
-        function openRepairModal(id = null) {
+        // =========================================================================
+        // MODAL DE ORDEM DE SERVIÇO (CRUD FIRESTORE)
+        // =========================================================================
+        window.openRepairModal = function(id = null) {
             populateKBSelect();
             document.getElementById('osPhotoInput').value = '';
             document.getElementById('newLogInput').value = '';
@@ -721,7 +767,7 @@
                 document.getElementById('osEgestor').value = '';
                 document.getElementById('osSerial').value = '';
                 document.getElementById('osModel').value = '';
-                document.getElementById('osStatus').value = 'Em análise';
+                document.getElementById('osStatus').value = 'Aguardando Proposta';
                 document.getElementById('osVisual').value = '';
                 document.getElementById('osPower').value = '';
                 document.getElementById('osTests').value = '';
@@ -735,9 +781,9 @@
             renderComponents();
             renderLogs();
             openModal('repairModal');
-        }
+        };
 
-        function createOSFromKB(kbId) {
+        window.createOSFromKB = function(kbId) {
             const kb = kbList.find(k => k.id === kbId);
             openRepairModal();
             if (kb) {
@@ -747,15 +793,16 @@
                 currentOSPhotos = JSON.parse(JSON.stringify(kb.photos || []));
                 renderPhotos('os');
             }
-        }
+        };
 
         function populateKBSelect() {
             const sel = document.getElementById('kbTemplateSelect');
+            if (!sel) return;
             sel.innerHTML = '<option value="">Carregar instrução salva...</option>' +
                 kbList.map(k => `<option value="${k.id}">${escapeHtml(k.model)}</option>`).join('');
         }
 
-        function applyKBTemplate() {
+        window.applyKBTemplate = function() {
             const kbId = document.getElementById('kbTemplateSelect').value;
             if (!kbId) return;
             const kb = kbList.find(k => k.id === kbId);
@@ -768,9 +815,10 @@
                 renderPhotos('os');
             }
             showToast(`Modelo "${kb.model}" aplicado!`, 'success');
-        }
+        };
 
-        function saveCurrentAsKB() {
+        window.saveCurrentAsKB = async function() {
+            if (!currentUser || !db) return;
             const model = document.getElementById('osModel').value.trim();
             if (!model) {
                 showToast('Preencha o campo "Equipamento / Modelo" antes de salvar como modelo.', 'error');
@@ -779,29 +827,28 @@
             const power = document.getElementById('osPower').value.trim();
             const tests = document.getElementById('osTests').value.trim();
 
-            const existingIndex = kbList.findIndex(k => k.model.toLowerCase() === model.toLowerCase());
+            const existing = kbList.find(k => (k.model || '').toLowerCase() === model.toLowerCase());
+            const kbId = existing ? existing.id : 'kb-' + Date.now();
             const kbObj = {
-                id: existingIndex >= 0 ? kbList[existingIndex].id : 'kb-' + Date.now(),
                 model,
                 power,
                 tests,
-                photos: JSON.parse(JSON.stringify(currentOSPhotos))
+                photos: JSON.parse(JSON.stringify(currentOSPhotos)),
+                updatedAt: new Date().toISOString()
             };
 
-            if (existingIndex >= 0) {
-                kbList[existingIndex] = kbObj;
-            } else {
-                kbList.unshift(kbObj);
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', kbId), kbObj);
+                showToast(`Instrução padrão para "${model}" salva na nuvem!`, 'success');
+            } catch (e) {
+                showToast('Erro ao salvar modelo (verifique o tamanho das fotos).', 'error');
             }
-            persistData();
-            populateKBSelect();
-            showToast(`Instrução padrão para "${model}" salva na Biblioteca!`, 'success');
-        }
+        };
 
-        function addComponentRow(comp = { ref: '', desc: '', qty: 1, status: 'Solicitado' }) {
+        window.addComponentRow = function(comp = { ref: '', desc: '', qty: 1, status: 'Solicitado' }) {
             currentOSComponents.push(comp);
             renderComponents();
-        }
+        };
 
         function renderComponents() {
             const container = document.getElementById('componentsContainer');
@@ -824,12 +871,12 @@
             `).join('');
         }
 
-        function removeComponent(idx) {
+        window.removeComponent = function(idx) {
             currentOSComponents.splice(idx, 1);
             renderComponents();
-        }
+        };
 
-        function addLogEntry() {
+        window.addLogEntry = function() {
             const input = document.getElementById('newLogInput');
             const text = input.value.trim();
             if (!text) return;
@@ -838,7 +885,7 @@
             currentOSLogs.unshift({ date: dateStr, text });
             input.value = '';
             renderLogs();
-        }
+        };
 
         function renderLogs() {
             const list = document.getElementById('osLogList');
@@ -857,12 +904,13 @@
             `).join('');
         }
 
-        function removeLog(idx) {
+        window.removeLog = function(idx) {
             currentOSLogs.splice(idx, 1);
             renderLogs();
-        }
+        };
 
-        function handlePhotoUpload(event, target) {
+        // Compressão otimizada para nuvem (mantém nitidez da placa e cabe com folga no Firestore)
+        window.handlePhotoUpload = function(event, target) {
             const files = Array.from(event.target.files);
             files.forEach(file => {
                 const reader = new FileReader();
@@ -870,7 +918,7 @@
                     const img = new Image();
                     img.onload = function() {
                         const canvas = document.createElement('canvas');
-                        const MAX_WIDTH = 900;
+                        const MAX_WIDTH = 800;
                         let width = img.width;
                         let height = img.height;
                         if (width > MAX_WIDTH) {
@@ -881,7 +929,7 @@
                         canvas.height = height;
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, width, height);
-                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
                         const photoObj = { src: compressedDataUrl, name: file.name };
 
                         if (target === 'os') {
@@ -896,7 +944,7 @@
                 };
                 reader.readAsDataURL(file);
             });
-        }
+        };
 
         function renderPhotos(target) {
             const arr = target === 'os' ? currentOSPhotos : currentKBPhotos;
@@ -910,7 +958,7 @@
             `).join('');
         }
 
-        function removePhoto(target, idx) {
+        window.removePhoto = function(target, idx) {
             if (target === 'os') {
                 currentOSPhotos.splice(idx, 1);
                 renderPhotos('os');
@@ -918,17 +966,19 @@
                 currentKBPhotos.splice(idx, 1);
                 renderPhotos('kb');
             }
-        }
+        };
 
-        function openLightbox(src, caption) {
+        window.openLightbox = function(src, caption) {
             const lb = document.getElementById('lightbox');
             document.getElementById('lightboxImg').src = src;
             document.getElementById('lightboxCaption').textContent = caption;
             lb.classList.remove('hidden');
             lb.classList.add('flex');
-        }
+        };
 
-        function saveOS() {
+        window.saveOS = async function() {
+            if (!currentUser || !db) return;
+
             const egestor = document.getElementById('osEgestor').value.trim();
             const serial = document.getElementById('osSerial').value.trim();
             const model = document.getElementById('osModel').value.trim();
@@ -943,9 +993,12 @@
                 addLogEntry();
             }
 
-            const id = document.getElementById('osId').value;
+            const btnSave = document.getElementById('btnSaveOS');
+            btnSave.disabled = true;
+            btnSave.textContent = 'Salvando...';
+
+            const id = document.getElementById('osId').value || ('os-' + Date.now());
             const record = {
-                id: id || 'os-' + Date.now(),
                 egestor,
                 serial,
                 model,
@@ -959,32 +1012,37 @@
                 updatedAt: new Date().toISOString()
             };
 
-            if (id) {
-                const idx = osList.findIndex(x => x.id === id);
-                if (idx >= 0) osList[idx] = record;
-            } else {
-                osList.unshift(record);
-            }
-
-            persistData();
-            closeModal('repairModal');
-            renderOSList();
-            showToast(`Ordem ${egestor} salva com sucesso!`, 'success');
-        }
-
-        function confirmDeleteOS() {
-            const id = document.getElementById('osId').value;
-            if (!id) return;
-            openConfirm('Deseja realmente excluir este registro de equipamento da bancada?', () => {
-                osList = osList.filter(x => x.id !== id);
-                persistData();
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id), record);
                 closeModal('repairModal');
-                renderOSList();
-                showToast('Registro excluído.', 'success');
-            });
-        }
+                showToast(`Ordem ${egestor} salva e sincronizada!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao salvar na nuvem (verifique se anexou fotos demais em uma única OS).', 'error');
+            } finally {
+                btnSave.disabled = false;
+                btnSave.textContent = 'Salvar na Nuvem';
+            }
+        };
 
-        function openKBModal(id = null) {
+        window.confirmDeleteOS = function() {
+            const id = document.getElementById('osId').value;
+            if (!id || !currentUser || !db) return;
+            openConfirm('Deseja realmente excluir este registro de equipamento da nuvem?', async () => {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id));
+                    closeModal('repairModal');
+                    showToast('Registro excluído da nuvem.', 'success');
+                } catch (err) {
+                    showToast('Erro ao excluir registro.', 'error');
+                }
+            });
+        };
+
+        // =========================================================================
+        // MODAL DE BIBLIOTECA DE INSTRUÇÕES (CRUD FIRESTORE)
+        // =========================================================================
+        window.openKBModal = function(id = null) {
             document.getElementById('kbPhotoInput').value = '';
             const btnDelete = document.getElementById('btnDeleteKB');
             if (id) {
@@ -1006,58 +1064,61 @@
             }
             renderPhotos('kb');
             openModal('kbModal');
-        }
+        };
 
-        function saveKB() {
+        window.saveKB = async function() {
+            if (!currentUser || !db) return;
             const model = document.getElementById('kbModel').value.trim();
             if (!model) {
                 showToast('Informe o nome do Equipamento / Placa.', 'error');
                 return;
             }
-            const id = document.getElementById('kbId').value;
+            const id = document.getElementById('kbId').value || ('kb-' + Date.now());
             const record = {
-                id: id || 'kb-' + Date.now(),
                 model,
                 power: document.getElementById('kbPower').value.trim(),
                 tests: document.getElementById('kbTests').value.trim(),
-                photos: currentKBPhotos
+                photos: currentKBPhotos,
+                updatedAt: new Date().toISOString()
             };
 
-            if (id) {
-                const idx = kbList.findIndex(x => x.id === id);
-                if (idx >= 0) kbList[idx] = record;
-            } else {
-                kbList.unshift(record);
-            }
-            persistData();
-            closeModal('kbModal');
-            renderKBList();
-            showToast('Instrução padrão salva na Biblioteca!', 'success');
-        }
-
-        function confirmDeleteKB() {
-            const id = document.getElementById('kbId').value;
-            if (!id) return;
-            openConfirm('Excluir esta instrução padrão da biblioteca?', () => {
-                kbList = kbList.filter(x => x.id !== id);
-                persistData();
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', id), record);
                 closeModal('kbModal');
-                renderKBList();
-                showToast('Instrução removida.', 'success');
-            });
-        }
+                showToast('Instrução padrão salva na nuvem!', 'success');
+            } catch (err) {
+                showToast('Erro ao salvar instrução na nuvem.', 'error');
+            }
+        };
 
-        function openModal(modalId) {
+        window.confirmDeleteKB = function() {
+            const id = document.getElementById('kbId').value;
+            if (!id || !currentUser || !db) return;
+            openConfirm('Excluir esta instrução padrão da biblioteca?', async () => {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', id));
+                    closeModal('kbModal');
+                    showToast('Instrução removida.', 'success');
+                } catch (err) {
+                    showToast('Erro ao remover instrução.', 'error');
+                }
+            });
+        };
+
+        // =========================================================================
+        // UTILITÁRIOS (MODAIS, BACKUP JSON, TOAST, PWA)
+        // =========================================================================
+        window.openModal = function(modalId) {
             const el = document.getElementById(modalId);
             el.classList.remove('hidden');
             el.classList.add('flex');
-        }
+        };
 
-        function closeModal(modalId) {
+        window.closeModal = function(modalId) {
             const el = document.getElementById(modalId);
             el.classList.add('hidden');
             el.classList.remove('flex');
-        }
+        };
 
         function openConfirm(message, onConfirm) {
             document.getElementById('confirmModalMsg').textContent = message;
@@ -1084,7 +1145,7 @@
             }, 3500);
         }
 
-        function exportBackup() {
+        window.exportBackup = function() {
             const data = {
                 exportedAt: new Date().toISOString(),
                 osList,
@@ -1094,31 +1155,39 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `backup_bancada_egestor_${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `backup_bancada_nuvem_${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('Backup JSON exportado!', 'success');
-        }
+        };
 
-        function importBackup(event) {
+        window.importBackup = function(event) {
+            if (!currentUser || !db) return;
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (Array.isArray(parsed.osList)) osList = parsed.osList;
-                    if (Array.isArray(parsed.kbList)) kbList = parsed.kbList;
-                    persistData();
-                    renderOSList();
-                    renderKBList();
-                    showToast('Backup restaurado com sucesso!', 'success');
+                    if (Array.isArray(parsed.osList)) {
+                        for (const item of parsed.osList) {
+                            const docId = item.id || ('os-' + Date.now() + Math.floor(Math.random() * 1000));
+                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', docId), item);
+                        }
+                    }
+                    if (Array.isArray(parsed.kbList)) {
+                        for (const kb of parsed.kbList) {
+                            const docId = kb.id || ('kb-' + Date.now() + Math.floor(Math.random() * 1000));
+                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', docId), kb);
+                        }
+                    }
+                    showToast('Backup importado e enviado para a nuvem!', 'success');
                 } catch (err) {
                     showToast('Arquivo de backup inválido.', 'error');
                 }
             };
             reader.readAsText(file);
-        }
+        };
 
         function escapeHtml(str) {
             if (!str) return '';
@@ -1130,8 +1199,79 @@
                 .replace(/'/g, '&#039;');
         }
 
-        renderOSList();
+        // PWA Setup
+        let deferredInstallPrompt = null;
+        function generateAppIconDataURL(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, size, size);
+            const pad = size * 0.1;
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = size * 0.05;
+            ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+            const chip = size * 0.42;
+            const chipPos = (size - chip) / 2;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(chipPos, chipPos, chip, chip);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = size * 0.035;
+            ctx.strokeRect(chipPos, chipPos, chip, chip);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.round(size * 0.22)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('EG', size / 2, size / 2 + size * 0.02);
+            return canvas.toDataURL('image/png');
+        }
+
+        function setupPWA() {
+            try {
+                const icon192 = generateAppIconDataURL(192);
+                const icon512 = generateAppIconDataURL(512);
+                document.getElementById('pwaFavicon').href = icon192;
+                document.getElementById('pwaAppleIcon').href = icon192;
+                const baseUrl = window.location.href.split('?')[0].split('#')[0];
+                const manifest = {
+                    id: baseUrl,
+                    name: 'Bancada Eletrônica — E-Gestor',
+                    short_name: 'Bancada EG',
+                    start_url: baseUrl,
+                    scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
+                    display: 'standalone',
+                    background_color: '#0f172a',
+                    theme_color: '#0f172a',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
+            } catch (e) {}
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('btnInstallPWA');
+            btn.classList.remove('hidden');
+            btn.classList.add('flex');
+        });
+
+        window.installPWA = async function() {
+            if (!deferredInstallPrompt) {
+                showToast('Abra o menu (⋮) do Chrome e toque em "Instalar aplicativo".', 'info');
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') deferredInstallPrompt = null;
+        };
+
+        setupPWA();
     </script>
 </body>
 </html>
-```
