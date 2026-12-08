@@ -430,11 +430,7 @@
         let currentOSComponents = [];
         let currentOSLogs = [];
         let currentKBPhotos = [];
-
-        const firebaseConfig =
-  window.FIREBASE_CONFIG_USUARIO ||
-  (typeof FIREBASE_CONFIG_USUARIO !== "undefined" ? FIREBASE_CONFIG_USUARIO : null);
-        
+         
         // Inicializa Firebase se configurado
         if (firebaseConfig) {
             app = initializeApp(firebaseConfig);
