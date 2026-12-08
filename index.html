@@ -94,7 +94,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.5</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.6</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -145,6 +145,9 @@
                 <button type="button" id="tab-os" onclick="switchTab('os')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white">
                     Ordens em Bancada (E-Gestor)
                 </button>
+                <button type="button" id="tab-components" onclick="switchTab('components')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]">
+                    Componentes Solicitados <span id="tabCompCount" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+                </button>
                 <button type="button" id="tab-kb" onclick="switchTab('kb')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]">
                     Biblioteca de Instruções de Bancada
                 </button>
@@ -172,7 +175,31 @@
                 </div>
             </section>
 
-            <!-- ABA 2: BIBLIOTECA DE INSTRUÇÕES DE BANCADA -->
+            <!-- ABA 2: COMPONENTES SOLICITADOS -->
+            <section id="view-components" class="hidden">
+                <div class="flex flex-col md:flex-row gap-3 mb-4">
+                    <div class="relative flex-1">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" id="searchComp" oninput="renderAllComponentsList()" placeholder="Buscar por componente, código, referência (U4), E-Gestor ou equipamento..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
+                    </div>
+                    <select id="filterCompStatus" onchange="renderAllComponentsList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm md:w-56">
+                        <option value="Solicitado">Apenas Solicitados</option>
+                        <option value="">Todos os Status</option>
+                        <option value="Chegou / Disponível">Chegou / Disponível</option>
+                        <option value="Instalado">Instalado</option>
+                    </select>
+                    <label class="bg-[#1e293b] border border-[#334155] hover:border-slate-500 text-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="groupSameComponents" onchange="renderAllComponentsList()" class="w-4 h-4 rounded accent-blue-600">
+                        Agrupar iguais (compra)
+                    </label>
+                </div>
+
+                <div id="allComponentsContainer">
+                    <div class="text-center py-12 text-slate-400">Carregando componentes...</div>
+                </div>
+            </section>
+
+            <!-- ABA 3: BIBLIOTECA DE INSTRUÇÕES DE BANCADA -->
             <section id="view-kb" class="hidden">
                 <div class="flex flex-col sm:flex-row gap-3 mb-6">
                     <div class="relative flex-1">
@@ -428,10 +455,9 @@
         let currentOSLogs = [];
         let currentKBPhotos = [];
 
-        // Expõe no escopo global para eventos inline do HTML (ex.: onchange nos campos de componente)
         window.currentOSComponents = currentOSComponents;
 
-        const APP_VERSION = "v1.0.5";
+        const APP_VERSION = "v1.0.6";
         const versionBadge = document.getElementById("appVersionBadge");
         if (versionBadge) versionBadge.textContent = APP_VERSION;
 
@@ -556,6 +582,7 @@
                 items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
                 osList = items;
                 renderOSList();
+                renderAllComponentsList();
             }, (error) => {
                 console.error('Erro ao ler ordens na nuvem:', error);
                 showToast('Erro de permissão no Firestore. Verifique as regras do banco.', 'error');
@@ -579,24 +606,20 @@
         // NAVEGAÇÃO E RENDERIZAÇÃO DA INTERFACE
         // =========================================================================
         window.switchTab = function(tab) {
-            const tabOS = document.getElementById('tab-os');
-            const tabKB = document.getElementById('tab-kb');
-            const viewOS = document.getElementById('view-os');
-            const viewKB = document.getElementById('view-kb');
+            const activeClass = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
+            const inactiveClass = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
 
-            if (tab === 'os') {
-                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
-                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
-                viewOS.classList.remove('hidden');
-                viewKB.classList.add('hidden');
-                renderOSList();
-            } else {
-                tabKB.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
-                tabOS.className = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
-                viewKB.classList.remove('hidden');
-                viewOS.classList.add('hidden');
-                renderKBList();
-            }
+            document.getElementById('tab-os').className = tab === 'os' ? activeClass : inactiveClass;
+            document.getElementById('tab-components').className = tab === 'components' ? activeClass : inactiveClass;
+            document.getElementById('tab-kb').className = tab === 'kb' ? activeClass : inactiveClass;
+
+            document.getElementById('view-os').classList.toggle('hidden', tab !== 'os');
+            document.getElementById('view-components').classList.toggle('hidden', tab !== 'components');
+            document.getElementById('view-kb').classList.toggle('hidden', tab !== 'kb');
+
+            if (tab === 'os') renderOSList();
+            if (tab === 'components') renderAllComponentsList();
+            if (tab === 'kb') renderKBList();
         };
 
         function getStatusBadgeClasses(status) {
@@ -607,6 +630,15 @@
                 case 'Sem reparo': return 'bg-red-500/20 text-red-300 border border-red-500/30';
                 case 'Reparado': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                 default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+            }
+        }
+
+        function getComponentStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Solicitado': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                case 'Chegou / Disponível': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                case 'Instalado': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                default: return 'bg-slate-600/30 text-slate-300 border border-slate-500/30';
             }
         }
 
@@ -702,6 +734,162 @@
                     <div class="hidden md:grid md:grid-cols-[170px_200px_1fr_130px] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
                         <div>E-Gestor</div>
                         <div>Status</div>
+                        <div>Equipamento</div>
+                        <div class="text-right">Ação</div>
+                    </div>
+                    ${rowsHtml}
+                </div>
+            `;
+        };
+
+        window.renderAllComponentsList = function() {
+            const allItems = [];
+            let pendingCount = 0;
+
+            osList.forEach(os => {
+                (os.components || []).forEach(c => {
+                    const desc = (c.desc || '').trim();
+                    const ref = (c.ref || '').trim();
+                    if (!desc && !ref) return;
+                    const status = c.status || 'Solicitado';
+                    if (status === 'Solicitado') pendingCount++;
+                    allItems.push({
+                        osId: os.id,
+                        egestor: os.egestor || '',
+                        serial: os.serial || '',
+                        model: os.model || '',
+                        osStatus: os.status || '',
+                        ref,
+                        desc: desc || '(Sem descrição)',
+                        qty: Number(c.qty) || 1,
+                        status
+                    });
+                });
+            });
+
+            const badge = document.getElementById('tabCompCount');
+            if (badge) badge.textContent = pendingCount;
+
+            const query = (document.getElementById('searchComp')?.value || '').toLowerCase().trim();
+            const statusFilter = document.getElementById('filterCompStatus')?.value || '';
+            const groupSame = document.getElementById('groupSameComponents')?.checked || false;
+
+            const filtered = allItems.filter(item => {
+                const matchStatus = !statusFilter || item.status === statusFilter;
+                const matchQuery = !query ||
+                    item.desc.toLowerCase().includes(query) ||
+                    item.ref.toLowerCase().includes(query) ||
+                    item.egestor.toLowerCase().includes(query) ||
+                    item.model.toLowerCase().includes(query) ||
+                    item.serial.toLowerCase().includes(query);
+                return matchStatus && matchQuery;
+            });
+
+            const container = document.getElementById('allComponentsContainer');
+            if (!container) return;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum componente encontrado com os filtros atuais.</div>`;
+                return;
+            }
+
+            if (groupSame) {
+                const groupedMap = new Map();
+                filtered.forEach(item => {
+                    const key = `${item.desc.toLowerCase()}||${item.status}`;
+                    if (!groupedMap.has(key)) {
+                        groupedMap.set(key, {
+                            desc: item.desc,
+                            status: item.status,
+                            totalQty: 0,
+                            orders: []
+                        });
+                    }
+                    const entry = groupedMap.get(key);
+                    entry.totalQty += item.qty;
+                    entry.orders.push({
+                        osId: item.osId,
+                        egestor: item.egestor,
+                        ref: item.ref,
+                        qty: item.qty
+                    });
+                });
+
+                const groupedRows = Array.from(groupedMap.values()).map(g => `
+                    <div class="grid grid-cols-1 md:grid-cols-[1fr_90px_165px_1.2fr] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/35 transition">
+                        <div class="font-semibold text-sm text-white">${escapeHtml(g.desc)}</div>
+                        <div>
+                            <span class="font-mono text-xs font-bold bg-slate-700 text-white px-2.5 py-1 rounded-md">
+                                Total: ${g.totalQty}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full inline-block ${getComponentStatusBadgeClasses(g.status)}">
+                                ${escapeHtml(g.status)}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${g.orders.map(o => `
+                                <button type="button" onclick="openRepairModal('${o.osId}')" class="font-mono text-xs bg-blue-500/15 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 px-2 py-1 rounded-md transition" title="Abrir ordem ${escapeHtml(o.egestor)}">
+                                    ${escapeHtml(o.egestor)} (${o.qty}x${o.ref ? ' • ' + escapeHtml(o.ref) : ''})
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+
+                container.innerHTML = `
+                    <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
+                        <div class="hidden md:grid md:grid-cols-[1fr_90px_165px_1.2fr] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                            <div>Componente / Código</div>
+                            <div>Qtd. Total</div>
+                            <div>Status</div>
+                            <div>Ordens Vinculadas (clique para abrir)</div>
+                        </div>
+                        ${groupedRows}
+                    </div>
+                `;
+                return;
+            }
+
+            const rowsHtml = filtered.map(item => `
+                <div onclick="openRepairModal('${item.osId}')" class="grid grid-cols-1 md:grid-cols-[1.3fr_90px_70px_165px_150px_1fr_115px] gap-2 md:gap-3 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
+                    <div class="font-semibold text-sm text-white">${escapeHtml(item.desc)}</div>
+                    <div class="font-mono text-xs text-slate-300">
+                        <span class="md:hidden text-slate-400">Ref: </span>${escapeHtml(item.ref || '—')}
+                    </div>
+                    <div class="font-mono text-xs font-bold text-slate-200">
+                        <span class="md:hidden text-slate-400 font-normal">Qtd: </span>${item.qty}
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${getComponentStatusBadgeClasses(item.status)}">
+                            ${escapeHtml(item.status)}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="font-mono text-xs font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
+                            ${escapeHtml(item.egestor)}
+                        </span>
+                    </div>
+                    <div class="text-xs sm:text-sm text-slate-300 truncate" title="${escapeHtml(item.model)}">
+                        ${escapeHtml(item.model)}
+                    </div>
+                    <div class="text-right">
+                        <button type="button" onclick="event.stopPropagation(); openRepairModal('${item.osId}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition w-full md:w-auto">
+                            Abrir OS
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
+                    <div class="hidden md:grid md:grid-cols-[1.3fr_90px_70px_165px_150px_1fr_115px] gap-3 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <div>Componente / Código</div>
+                        <div>Ref.</div>
+                        <div>Qtd.</div>
+                        <div>Status Item</div>
+                        <div>E-Gestor</div>
                         <div>Equipamento</div>
                         <div class="text-right">Ação</div>
                     </div>
@@ -1000,295 +1188,4 @@
             const serial = document.getElementById('osSerial').value.trim();
             const model = document.getElementById('osModel').value.trim();
 
-            if (!egestor || !serial || !model) {
-                showToast('Preencha os campos obrigatórios: E-Gestor, Nº de Série e Equipamento.', 'error');
-                return;
-            }
-
-            const pendingNote = document.getElementById('newLogInput').value.trim();
-            if (pendingNote) {
-                addLogEntry();
-            }
-
-            const btnSave = document.getElementById('btnSaveOS');
-            btnSave.disabled = true;
-            btnSave.textContent = 'Salvando...';
-
-            const id = document.getElementById('osId').value || ('os-' + Date.now());
-            const record = {
-                egestor,
-                serial,
-                model,
-                status: document.getElementById('osStatus').value,
-                visual: document.getElementById('osVisual').value.trim(),
-                power: document.getElementById('osPower').value.trim(),
-                tests: document.getElementById('osTests').value.trim(),
-                photos: currentOSPhotos,
-                components: window.currentOSComponents,
-                logs: currentOSLogs,
-                updatedAt: new Date().toISOString()
-            };
-
-            try {
-                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id), record);
-                closeModal('repairModal');
-                showToast(`Ordem ${egestor} salva e sincronizada!`, 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('Erro ao salvar na nuvem (verifique se anexou fotos demais em uma única OS).', 'error');
-            } finally {
-                btnSave.disabled = false;
-                btnSave.textContent = 'Salvar na Nuvem';
-            }
-        };
-
-        window.confirmDeleteOS = function() {
-            const id = document.getElementById('osId').value;
-            if (!id || !currentUser || !db) return;
-            openConfirm('Deseja realmente excluir este registro de equipamento da nuvem?', async () => {
-                try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id));
-                    closeModal('repairModal');
-                    showToast('Registro excluído da nuvem.', 'success');
-                } catch (err) {
-                    showToast('Erro ao excluir registro.', 'error');
-                }
-            });
-        };
-
-        // =========================================================================
-        // MODAL DE BIBLIOTECA DE INSTRUÇÕES (CRUD FIRESTORE)
-        // =========================================================================
-        window.openKBModal = function(id = null) {
-            document.getElementById('kbPhotoInput').value = '';
-            const btnDelete = document.getElementById('btnDeleteKB');
-            if (id) {
-                const k = kbList.find(x => x.id === id);
-                if (!k) return;
-                document.getElementById('kbId').value = k.id;
-                document.getElementById('kbModel').value = k.model;
-                document.getElementById('kbPower').value = k.power || '';
-                document.getElementById('kbTests').value = k.tests || '';
-                currentKBPhotos = JSON.parse(JSON.stringify(k.photos || []));
-                btnDelete.classList.remove('hidden');
-            } else {
-                document.getElementById('kbId').value = '';
-                document.getElementById('kbModel').value = '';
-                document.getElementById('kbPower').value = '';
-                document.getElementById('kbTests').value = '';
-                currentKBPhotos = [];
-                btnDelete.classList.add('hidden');
-            }
-            renderPhotos('kb');
-            openModal('kbModal');
-        };
-
-        window.saveKB = async function() {
-            if (!currentUser || !db) return;
-            const model = document.getElementById('kbModel').value.trim();
-            if (!model) {
-                showToast('Informe o nome do Equipamento / Placa.', 'error');
-                return;
-            }
-            const id = document.getElementById('kbId').value || ('kb-' + Date.now());
-            const record = {
-                model,
-                power: document.getElementById('kbPower').value.trim(),
-                tests: document.getElementById('kbTests').value.trim(),
-                photos: currentKBPhotos,
-                updatedAt: new Date().toISOString()
-            };
-
-            try {
-                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', id), record);
-                closeModal('kbModal');
-                showToast('Instrução padrão salva na nuvem!', 'success');
-            } catch (err) {
-                showToast('Erro ao salvar instrução na nuvem.', 'error');
-            }
-        };
-
-        window.confirmDeleteKB = function() {
-            const id = document.getElementById('kbId').value;
-            if (!id || !currentUser || !db) return;
-            openConfirm('Excluir esta instrução padrão da biblioteca?', async () => {
-                try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', id));
-                    closeModal('kbModal');
-                    showToast('Instrução removida.', 'success');
-                } catch (err) {
-                    showToast('Erro ao remover instrução.', 'error');
-                }
-            });
-        };
-
-        // =========================================================================
-        // UTILITÁRIOS (MODAIS, BACKUP JSON, TOAST, PWA)
-        // =========================================================================
-        window.openModal = function(modalId) {
-            const el = document.getElementById(modalId);
-            el.classList.remove('hidden');
-            el.classList.add('flex');
-        };
-
-        window.closeModal = function(modalId) {
-            const el = document.getElementById(modalId);
-            el.classList.add('hidden');
-            el.classList.remove('flex');
-        };
-
-        function openConfirm(message, onConfirm) {
-            document.getElementById('confirmModalMsg').textContent = message;
-            const btn = document.getElementById('confirmModalBtn');
-            btn.onclick = () => {
-                closeModal('confirmModal');
-                onConfirm();
-            };
-            openModal('confirmModal');
-        }
-
-        let toastTimer = null;
-        function showToast(message, type = 'info') {
-            const box = document.getElementById('toastBox');
-            const dot = document.getElementById('toastDot');
-            document.getElementById('toastText').textContent = message;
-            dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (type === 'error' ? 'bg-red-500' : 'bg-emerald-400');
-            box.classList.remove('hidden');
-            box.classList.add('flex');
-            if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                box.classList.add('hidden');
-                box.classList.remove('flex');
-            }, 3500);
-        }
-
-        window.exportBackup = function() {
-            const data = {
-                exportedAt: new Date().toISOString(),
-                osList,
-                kbList
-            };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `backup_bancada_nuvem_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Backup JSON exportado!', 'success');
-        };
-
-        window.importBackup = function(event) {
-            if (!currentUser || !db) return;
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async function(e) {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (Array.isArray(parsed.osList)) {
-                        for (const item of parsed.osList) {
-                            const docId = item.id || ('os-' + Date.now() + Math.floor(Math.random() * 1000));
-                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', docId), item);
-                        }
-                    }
-                    if (Array.isArray(parsed.kbList)) {
-                        for (const kb of parsed.kbList) {
-                            const docId = kb.id || ('kb-' + Date.now() + Math.floor(Math.random() * 1000));
-                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', docId), kb);
-                        }
-                    }
-                    showToast('Backup importado e enviado para a nuvem!', 'success');
-                } catch (err) {
-                    showToast('Arquivo de backup inválido.', 'error');
-                }
-            };
-            reader.readAsText(file);
-        };
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        // PWA Setup
-        let deferredInstallPrompt = null;
-        function generateAppIconDataURL(size) {
-            const canvas = document.createElement('canvas');
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, size, size);
-            const pad = size * 0.1;
-            ctx.strokeStyle = '#3b82f6';
-            ctx.lineWidth = size * 0.05;
-            ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-            const chip = size * 0.42;
-            const chipPos = (size - chip) / 2;
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(chipPos, chipPos, chip, chip);
-            ctx.strokeStyle = '#10b981';
-            ctx.lineWidth = size * 0.035;
-            ctx.strokeRect(chipPos, chipPos, chip, chip);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `bold ${Math.round(size * 0.22)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('EG', size / 2, size / 2 + size * 0.02);
-            return canvas.toDataURL('image/png');
-        }
-
-        function setupPWA() {
-            try {
-                const icon192 = generateAppIconDataURL(192);
-                const icon512 = generateAppIconDataURL(512);
-                document.getElementById('pwaFavicon').href = icon192;
-                document.getElementById('pwaAppleIcon').href = icon192;
-                const baseUrl = window.location.href.split('?')[0].split('#')[0];
-                const manifest = {
-                    id: baseUrl,
-                    name: 'Bancada Eletrônica — E-Gestor',
-                    short_name: 'Bancada EG',
-                    start_url: baseUrl,
-                    scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
-                    display: 'standalone',
-                    background_color: '#0f172a',
-                    theme_color: '#0f172a',
-                    icons: [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
-                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
-            } catch (e) {}
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            const btn = document.getElementById('btnInstallPWA');
-            btn.classList.remove('hidden');
-            btn.classList.add('flex');
-        });
-
-        window.installPWA = async function() {
-            if (!deferredInstallPrompt) {
-                showToast('Abra o menu (⋮) do Chrome e toque em "Instalar aplicativo".', 'info');
-                return;
-            }
-            deferredInstallPrompt.prompt();
-            const { outcome } = await deferredInstallPrompt.userChoice;
-            if (outcome === 'accepted') deferredInstallPrompt = null;
-        };
-
-        setupPWA();
-    </script>
-</body>
-</html>
+            if (!egestor || !serial || !model)
