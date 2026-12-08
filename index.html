@@ -623,8 +623,8 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 proposta: osList.filter(x => x.status === 'Aguardando Proposta').length,
                 componentes: osList.filter(x => x.status === 'Aguardando componentes').length,
                 Testar: osList.filter(x => x.status ==='Testar em campo').length,
-                Reparo: osList.filter(x => x.status ==='Sem reparo').length
-                Reparado: osList.filter(x => x.status === 'Reparado').length
+                Reparo: osList.filter(x => x.status ==='Sem reparo').length,
+                Reparado: osList.filter(x => x.status === 'Reparado').length,
             };
 
             const grid = document.getElementById('metricsGrid');
