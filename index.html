@@ -12,6 +12,7 @@
 
     <!-- Link dinâmico para o Web App Manifest (PWA) -->
     <link rel="manifest" id="pwaManifestLink">
+    <link rel="shortcut icon" href="data:,">
     <link rel="icon" type="image/png" id="pwaFavicon">
     <link rel="apple-touch-icon" id="pwaAppleIcon">
 
@@ -54,7 +55,7 @@
                 Para sincronizar entre PC e Android no GitHub Pages, confira os dados do seu projeto Firebase no arquivo <code class="bg-black/40 px-1 py-0.5 rounded">firebase-config.js</code>.
             </div>
 
-            <form id="loginForm" onsubmit="event.preventDefault(); if (window.handleEmailAuth) { window.handleEmailAuth(event); } else { alert('Aguarde 2 segundos a nuvem carregar e clique novamente.'); }" class="space-y-4">
+            <form id="loginForm" onsubmit="event.preventDefault(); if (window.handleEmailAuth) { window.handleEmailAuth(event); }" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1.5">E-mail de Acesso</label>
                     <input type="email" id="authEmail" required placeholder="seu-email@dominio.com" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-3.5 py-2.5 text-sm">
@@ -67,7 +68,7 @@
                 <div id="authErrorMsg" class="hidden text-xs text-red-300 bg-red-500/15 border border-red-500/30 rounded-lg p-2.5"></div>
 
                 <div class="pt-1 flex flex-col gap-2.5">
-                    <button type="submit" id="btnLoginSubmit" disabled class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-wait text-white font-bold py-2.5 rounded-xl text-sm transition shadow-lg shadow-blue-900/30">
+                    <button type="submit" id="btnLoginSubmit" class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-wait text-white font-bold py-2.5 rounded-xl text-sm transition shadow-lg shadow-blue-900/30">
                         Entrar na Bancada
                     </button>
                     <button type="button" onclick="if (window.handleRegisterAccount) window.handleRegisterAccount();" class="w-full bg-[#334155] hover:bg-[#475569] text-slate-200 font-semibold py-2.5 rounded-xl text-xs transition">
@@ -94,7 +95,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.7</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.8</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -319,4 +320,1205 @@
                     Excluir Registro
                 </button>
                 <div class="flex gap-2.5 ml-auto">
-                    <button type="button" onclick="closeModal('repairModal')" class="bg-[#334155] hover:bg-[#4
+                    <button type="button" onclick="closeModal('repairModal')" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                        Cancelar
+                    </button>
+                    <button type="button" id="btnSaveOS" onclick="saveOS()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-lg text-sm font-bold transition shadow-md">
+                        Salvar na Nuvem
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: INSTRUÇÃO PADRÃO DE BANCADA (BIBLIOTECA) -->
+    <div id="kbModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden justify-center items-start p-3 sm:p-6 overflow-y-auto z-50">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl w-full max-w-3xl p-5 sm:p-6 shadow-2xl my-4">
+            <div class="flex justify-between items-center border-b border-[#334155] pb-4 mb-5">
+                <h2 id="kbModalTitle" class="text-lg sm:text-xl font-bold text-white">Instrução Padrão de Bancada</h2>
+                <button type="button" onclick="closeModal('kbModal')" class="bg-[#334155] hover:bg-[#475569] text-slate-200 px-3.5 py-2 rounded-lg text-sm font-semibold">Fechar</button>
+            </div>
+
+            <input type="hidden" id="kbId">
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nome do Equipamento / Placa *</label>
+                    <input type="text" id="kbModel" placeholder="Ex: Placa CPU Série 3000 (STM32F429)" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Procedimento de Alimentação em Bancada</label>
+                    <textarea id="kbPower" rows="3" placeholder="Pinagem, tensão nominal, consumo esperado em repouso, rails internos..." class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg p-2.5 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Roteiro Completo de Testes e Validação</label>
+                    <textarea id="kbTests" rows="4" placeholder="Comunicação serial/CAN/MVB, sinais de clock, JTAG/SWD, testes funcionais..." class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg p-2.5 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Fotos de Referência (Pinout / Pontos de Medição)</label>
+                    <input type="file" id="kbPhotoInput" accept="image/*" multiple onchange="handlePhotoUpload(event, 'kb')" class="w-full bg-[#0f172a] border border-[#334155] text-slate-300 rounded-lg p-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
+                    <div id="kbPhotoGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3"></div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-4 mt-5 border-t border-[#334155]">
+                <button type="button" id="btnDeleteKB" onclick="confirmDeleteKB()" class="hidden bg-red-500/15 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                    Excluir Modelo
+                </button>
+                <div class="flex gap-2.5 ml-auto">
+                    <button type="button" onclick="closeModal('kbModal')" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="saveKB()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-lg text-sm font-bold transition">
+                        Salvar na Nuvem
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/80 hidden justify-center items-center p-4 z-50">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-xl max-w-md w-full p-5 shadow-2xl">
+            <h3 class="text-base font-bold text-white mb-2">Confirmar Exclusão</h3>
+            <p id="confirmModalMsg" class="text-sm text-slate-300 mb-5">Tem certeza que deseja excluir este item?</p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeModal('confirmModal')" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2 rounded-lg text-sm font-semibold">Cancelar</button>
+                <button type="button" id="confirmModalBtn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Sim, Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST / CAIXA DE MENSAGEM -->
+    <div id="toastBox" class="fixed bottom-5 right-5 max-w-sm bg-[#1e293b] border border-blue-500/50 text-white px-4 py-3 rounded-xl shadow-2xl hidden items-center gap-3 z-50 transition-all">
+        <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+        <p id="toastText" class="text-sm font-medium"></p>
+    </div>
+
+    <!-- LIGHTBOX PARA AMPLIAR FOTOS -->
+    <div id="lightbox" onclick="this.classList.add('hidden'); this.classList.remove('flex')" class="fixed inset-0 bg-black/95 hidden justify-center items-center flex-col p-4 z-50 cursor-zoom-out">
+        <img id="lightboxImg" src="" alt="Ampliação da placa" class="max-w-full max-h-[82vh] rounded-lg border border-slate-700 shadow-2xl">
+        <p id="lightboxCaption" class="text-slate-200 mt-3 text-sm font-medium"></p>
+    </div>
+
+    <script src="./firebase-config.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const APP_VERSION = "v1.0.8";
+        const versionBadge = document.getElementById("appVersionBadge");
+        if (versionBadge) versionBadge.textContent = APP_VERSION;
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let unsubOS = null;
+        let unsubKB = null;
+
+        let osList = [];
+        let kbList = [];
+        let currentOSPhotos = [];
+        let currentOSComponents = [];
+        let currentOSLogs = [];
+        let currentKBPhotos = [];
+
+        window.currentOSComponents = currentOSComponents;
+
+        // =========================================================================
+        // FUNÇÕES DE AUTENTICAÇÃO (DEFINIDAS ANTES PARA NUNCA DAR REFERENCEERROR)
+        // =========================================================================
+        window.handleEmailAuth = async function(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            if (!auth) {
+                await initFirebaseApp();
+            }
+            if (!auth) {
+                showAuthError('Não foi possível inicializar a autenticação. Verifique o arquivo firebase-config.js.');
+                return;
+            }
+            const email = document.getElementById('authEmail').value.trim();
+            const pass = document.getElementById('authPassword').value;
+            hideAuthError();
+
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                showToast('Login realizado! Sincronizando dados...', 'success');
+            } catch (err) {
+                showAuthError('E-mail ou senha inválidos (ou conta ainda não criada).');
+            }
+        };
+
+        window.handleRegisterAccount = async function() {
+            if (!auth) {
+                await initFirebaseApp();
+            }
+            if (!auth) {
+                showAuthError('Não foi possível inicializar a autenticação. Verifique o arquivo firebase-config.js.');
+                return;
+            }
+            const email = document.getElementById('authEmail').value.trim();
+            const pass = document.getElementById('authPassword').value;
+            if (!email || pass.length < 6) {
+                showAuthError('Digite um e-mail válido e uma senha com pelo menos 6 caracteres para criar sua conta.');
+                return;
+            }
+            hideAuthError();
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, pass);
+                showToast('Conta criada com sucesso! Bem-vindo à bancada.', 'success');
+            } catch (err) {
+                if (err.code === 'auth/email-already-in-use') {
+                    showAuthError('Este e-mail já está cadastrado. Clique em "Entrar na Bancada".');
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    showAuthError('Ative o login por "E-mail/senha" no painel Authentication do Firebase.');
+                } else {
+                    showAuthError('Erro ao criar conta: ' + err.message);
+                }
+            }
+        };
+
+        window.handleLogout = async function() {
+            if (!auth) return;
+            await signOut(auth);
+            showToast('Você saiu da conta.', 'info');
+        };
+
+        function showAuthError(msg) {
+            const box = document.getElementById('authErrorMsg');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function hideAuthError() {
+            document.getElementById('authErrorMsg').classList.add('hidden');
+        }
+
+        async function resolveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                return { config: JSON.parse(__firebase_config), isPreview: true };
+            }
+
+            let externalConfig =
+                typeof window.FIREBASE_CONFIG_USUARIO !== "undefined"
+                    ? window.FIREBASE_CONFIG_USUARIO
+                    : null;
+
+            if (!externalConfig || !externalConfig.apiKey || !externalConfig.projectId) {
+                try {
+                    const configUrl = new URL('./firebase-config.js', window.location.href).href;
+                    await import(/* @vite-ignore */ configUrl + '?t=' + Date.now());
+                    externalConfig =
+                        typeof window.FIREBASE_CONFIG_USUARIO !== "undefined"
+                            ? window.FIREBASE_CONFIG_USUARIO
+                            : null;
+                } catch (err) {
+                    console.warn('Falha ao importar firebase-config.js dinamicamente:', err);
+                }
+            }
+
+            if (externalConfig && externalConfig.apiKey && externalConfig.projectId) {
+                return { config: externalConfig, isPreview: false };
+            }
+
+            return { config: null, isPreview: false };
+        }
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bancada-eletronica-prod';
+
+        async function initFirebaseApp() {
+            const btnLogin = document.getElementById('btnLoginSubmit');
+            if (btnLogin) btnLogin.disabled = false;
+
+            const { config: firebaseConfig, isPreview: isPreviewEnvironment } = await resolveFirebaseConfig();
+
+            if (!firebaseConfig) {
+                document.getElementById('configWarningBox').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('configWarningBox').classList.add('hidden');
+
+            try {
+                if (!app) {
+                    app = initializeApp(firebaseConfig);
+                }
+                if (!auth) {
+                    auth = getAuth(app);
+                }
+                if (!db) {
+                    db = getFirestore(app);
+                }
+
+                if (isPreviewEnvironment) {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (err) {
+                        console.error('Erro auth prévia:', err);
+                    }
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        document.getElementById('authScreen').classList.add('hidden');
+                        document.getElementById('appShell').classList.remove('hidden');
+                        document.getElementById('loggedUserLabel').textContent = user.email
+                            ? `Conectado como: ${user.email}`
+                            : 'Conectado (Sessão de Demonstração na Nuvem)';
+                        startCloudSync(user.uid);
+                    } else {
+                        if (unsubOS) { unsubOS(); unsubOS = null; }
+                        if (unsubKB) { unsubKB(); unsubKB = null; }
+                        document.getElementById('appShell').classList.add('hidden');
+                        document.getElementById('authScreen').classList.remove('hidden');
+                    }
+                });
+            } catch (err) {
+                console.error('Erro ao inicializar Firebase:', err);
+                showAuthError('Erro ao iniciar o Firebase: ' + err.message);
+            }
+        }
+
+        initFirebaseApp();
+
+        // =========================================================================
+        // SINCRONIZAÇÃO EM TEMPO REAL COM FIRESTORE (PC <-> ANDROID)
+        // =========================================================================
+        function startCloudSync(userId) {
+            if (!db || !userId) return;
+
+            const osColRef = collection(db, 'artifacts', appId, 'users', userId, 'ordens_bancada');
+            const kbColRef = collection(db, 'artifacts', appId, 'users', userId, 'instrucoes_padrao');
+
+            unsubOS = onSnapshot(osColRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    items.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+                osList = items;
+                renderOSList();
+                renderAllComponentsList();
+            }, (error) => {
+                console.error('Erro ao ler ordens na nuvem:', error);
+                showToast('Erro de permissão no Firestore. Verifique as regras do banco.', 'error');
+            });
+
+            unsubKB = onSnapshot(kbColRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    items.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                items.sort((a, b) => (a.model || '').localeCompare(b.model || ''));
+                kbList = items;
+                renderKBList();
+                populateKBSelect();
+            }, (error) => {
+                console.error('Erro ao ler biblioteca na nuvem:', error);
+            });
+        }
+
+        // =========================================================================
+        // NAVEGAÇÃO E RENDERIZAÇÃO DA INTERFACE
+        // =========================================================================
+        window.switchTab = function(tab) {
+            const activeClass = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-blue-600 text-white';
+            const inactiveClass = 'px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]';
+
+            document.getElementById('tab-os').className = tab === 'os' ? activeClass : inactiveClass;
+            document.getElementById('tab-components').className = tab === 'components' ? activeClass : inactiveClass;
+            document.getElementById('tab-kb').className = tab === 'kb' ? activeClass : inactiveClass;
+
+            document.getElementById('view-os').classList.toggle('hidden', tab !== 'os');
+            document.getElementById('view-components').classList.toggle('hidden', tab !== 'components');
+            document.getElementById('view-kb').classList.toggle('hidden', tab !== 'kb');
+
+            if (tab === 'os') renderOSList();
+            if (tab === 'components') renderAllComponentsList();
+            if (tab === 'kb') renderKBList();
+        };
+
+        function getStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Aguardando Proposta': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                case 'Aguardando componentes': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                case 'Testar em campo': return 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
+                case 'Sem reparo': return 'bg-red-500/20 text-red-300 border border-red-500/30';
+                case 'Reparado': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+            }
+        }
+
+        function getComponentStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Solicitado': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                case 'Chegou / Disponível': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                case 'Instalado': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                default: return 'bg-slate-600/30 text-slate-300 border border-slate-500/30';
+            }
+        }
+
+        function renderMetrics() {
+            const counts = {
+                total: osList.length,
+                proposta: osList.filter(x => x.status === 'Aguardando Proposta').length,
+                componentes: osList.filter(x => x.status === 'Aguardando componentes').length,
+                testar: osList.filter(x => x.status === 'Testar em campo').length,
+                reparo: osList.filter(x => x.status === 'Sem reparo').length,
+                reparado: osList.filter(x => x.status === 'Reparado').length,
+            };
+
+            const grid = document.getElementById('metricsGrid');
+            grid.innerHTML = `
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Registros</div>
+                    <div class="text-2xl font-bold text-white mt-1">${counts.total}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Proposta</div>
+                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.proposta}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Componentes</div>
+                    <div class="text-2xl font-bold text-amber-400 mt-1">${counts.componentes}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Testar em Campo</div>
+                    <div class="text-2xl font-bold text-purple-400 mt-1">${counts.testar}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sem Reparo</div>
+                    <div class="text-2xl font-bold text-red-400 mt-1">${counts.reparo}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reparado</div>
+                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.reparado}</div>
+                </div>
+            `;
+        }
+
+        window.renderOSList = function() {
+            renderMetrics();
+            const query = document.getElementById('searchOS').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            const filtered = osList.filter(item => {
+                const matchStatus = !statusFilter || item.status === statusFilter;
+                const compText = (item.components || []).map(c => `${c.ref} ${c.desc}`).join(' ').toLowerCase();
+                const logsText = (item.logs || []).map(l => l.text).join(' ').toLowerCase();
+                const matchQuery = !query ||
+                    (item.egestor || '').toLowerCase().includes(query) ||
+                    (item.serial || '').toLowerCase().includes(query) ||
+                    (item.model || '').toLowerCase().includes(query) ||
+                    (item.visual || '').toLowerCase().includes(query) ||
+                    compText.includes(query) ||
+                    logsText.includes(query);
+                return matchStatus && matchQuery;
+            });
+
+            const container = document.getElementById('osListContainer');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum equipamento encontrado. Clique em "+ Nova Ordem" para cadastrar.</div>`;
+                return;
+            }
+
+            const rowsHtml = filtered.map(item => `
+                <div onclick="openRepairModal('${item.id}')" class="grid grid-cols-2 md:grid-cols-[170px_200px_1fr_130px] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
+                    <div>
+                        <span class="font-mono text-xs sm:text-sm font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
+                            ${escapeHtml(item.egestor)}
+                        </span>
+                    </div>
+                    <div class="text-right md:text-left">
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${getStatusBadgeClasses(item.status)}">
+                            ${escapeHtml(item.status)}
+                        </span>
+                    </div>
+                    <div class="col-span-2 md:col-span-1 font-semibold text-sm sm:text-base text-white truncate" title="${escapeHtml(item.model)}">
+                        ${escapeHtml(item.model)}
+                    </div>
+                    <div class="col-span-2 md:col-span-1 text-right">
+                        <button type="button" onclick="event.stopPropagation(); openRepairModal('${item.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition w-full md:w-auto">
+                            Abrir Ordem
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
+                    <div class="hidden md:grid md:grid-cols-[170px_200px_1fr_130px] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <div>E-Gestor</div>
+                        <div>Status</div>
+                        <div>Equipamento</div>
+                        <div class="text-right">Ação</div>
+                    </div>
+                    ${rowsHtml}
+                </div>
+            `;
+        };
+
+        window.renderAllComponentsList = function() {
+            const allItems = [];
+            let pendingCount = 0;
+
+            osList.forEach(os => {
+                (os.components || []).forEach(c => {
+                    const desc = (c.desc || '').trim();
+                    const ref = (c.ref || '').trim();
+                    if (!desc && !ref) return;
+                    const status = c.status || 'Solicitado';
+                    if (status === 'Solicitado') pendingCount++;
+                    allItems.push({
+                        osId: os.id,
+                        egestor: os.egestor || '',
+                        serial: os.serial || '',
+                        model: os.model || '',
+                        osStatus: os.status || '',
+                        ref,
+                        desc: desc || '(Sem descrição)',
+                        qty: Number(c.qty) || 1,
+                        status
+                    });
+                });
+            });
+
+            const badge = document.getElementById('tabCompCount');
+            if (badge) badge.textContent = pendingCount;
+
+            const query = (document.getElementById('searchComp')?.value || '').toLowerCase().trim();
+            const statusFilter = document.getElementById('filterCompStatus')?.value || '';
+            const groupSame = document.getElementById('groupSameComponents')?.checked || false;
+
+            const filtered = allItems.filter(item => {
+                const matchStatus = !statusFilter || item.status === statusFilter;
+                const matchQuery = !query ||
+                    item.desc.toLowerCase().includes(query) ||
+                    item.ref.toLowerCase().includes(query) ||
+                    item.egestor.toLowerCase().includes(query) ||
+                    item.model.toLowerCase().includes(query) ||
+                    item.serial.toLowerCase().includes(query);
+                return matchStatus && matchQuery;
+            });
+
+            const container = document.getElementById('allComponentsContainer');
+            if (!container) return;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum componente encontrado com os filtros atuais.</div>`;
+                return;
+            }
+
+            if (groupSame) {
+                const groupedMap = new Map();
+                filtered.forEach(item => {
+                    const key = `${item.desc.toLowerCase()}||${item.status}`;
+                    if (!groupedMap.has(key)) {
+                        groupedMap.set(key, {
+                            desc: item.desc,
+                            status: item.status,
+                            totalQty: 0,
+                            orders: []
+                        });
+                    }
+                    const entry = groupedMap.get(key);
+                    entry.totalQty += item.qty;
+                    entry.orders.push({
+                        osId: item.osId,
+                        egestor: item.egestor,
+                        ref: item.ref,
+                        qty: item.qty
+                    });
+                });
+
+                const groupedRows = Array.from(groupedMap.values()).map(g => `
+                    <div class="grid grid-cols-1 md:grid-cols-[1fr_90px_165px_1.2fr] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/35 transition">
+                        <div class="font-semibold text-sm text-white">${escapeHtml(g.desc)}</div>
+                        <div>
+                            <span class="font-mono text-xs font-bold bg-slate-700 text-white px-2.5 py-1 rounded-md">
+                                Total: ${g.totalQty}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full inline-block ${getComponentStatusBadgeClasses(g.status)}">
+                                ${escapeHtml(g.status)}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${g.orders.map(o => `
+                                <button type="button" onclick="openRepairModal('${o.osId}')" class="font-mono text-xs bg-blue-500/15 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 px-2 py-1 rounded-md transition" title="Abrir ordem ${escapeHtml(o.egestor)}">
+                                    ${escapeHtml(o.egestor)} (${o.qty}x${o.ref ? ' • ' + escapeHtml(o.ref) : ''})
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+
+                container.innerHTML = `
+                    <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
+                        <div class="hidden md:grid md:grid-cols-[1fr_90px_165px_1.2fr] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                            <div>Componente / Código</div>
+                            <div>Qtd. Total</div>
+                            <div>Status</div>
+                            <div>Ordens Vinculadas (clique para abrir)</div>
+                        </div>
+                        ${groupedRows}
+                    </div>
+                `;
+                return;
+            }
+
+            const rowsHtml = filtered.map(item => `
+                <div onclick="openRepairModal('${item.osId}')" class="grid grid-cols-1 md:grid-cols-[1.3fr_90px_70px_165px_150px_1fr_115px] gap-2 md:gap-3 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
+                    <div class="font-semibold text-sm text-white">${escapeHtml(item.desc)}</div>
+                    <div class="font-mono text-xs text-slate-300">
+                        <span class="md:hidden text-slate-400">Ref: </span>${escapeHtml(item.ref || '—')}
+                    </div>
+                    <div class="font-mono text-xs font-bold text-slate-200">
+                        <span class="md:hidden text-slate-400 font-normal">Qtd: </span>${item.qty}
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${getComponentStatusBadgeClasses(item.status)}">
+                            ${escapeHtml(item.status)}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="font-mono text-xs font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
+                            ${escapeHtml(item.egestor)}
+                        </span>
+                    </div>
+                    <div class="text-xs sm:text-sm text-slate-300 truncate" title="${escapeHtml(item.model)}">
+                        ${escapeHtml(item.model)}
+                    </div>
+                    <div class="text-right">
+                        <button type="button" onclick="event.stopPropagation(); openRepairModal('${item.osId}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition w-full md:w-auto">
+                            Abrir OS
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
+                    <div class="hidden md:grid md:grid-cols-[1.3fr_90px_70px_165px_150px_1fr_115px] gap-3 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <div>Componente / Código</div>
+                        <div>Ref.</div>
+                        <div>Qtd.</div>
+                        <div>Status Item</div>
+                        <div>E-Gestor</div>
+                        <div>Equipamento</div>
+                        <div class="text-right">Ação</div>
+                    </div>
+                    ${rowsHtml}
+                </div>
+            `;
+        };
+
+        window.renderKBList = function() {
+            const query = document.getElementById('searchKB').value.toLowerCase().trim();
+            const filtered = kbList.filter(k =>
+                (k.model || '').toLowerCase().includes(query) ||
+                (k.power || '').toLowerCase().includes(query) ||
+                (k.tests || '').toLowerCase().includes(query)
+            );
+
+            const grid = document.getElementById('kbGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhuma instrução padrão cadastrada na nuvem ainda.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(k => `
+                <div class="bg-[#1e293b] border border-[#334155] hover:border-slate-500 rounded-xl p-4 flex flex-col justify-between gap-4 transition">
+                    <div>
+                        <div class="flex justify-between items-center gap-2 mb-2">
+                            <span class="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-md">
+                                PROCEDIMENTO PADRÃO
+                            </span>
+                            <span class="text-xs text-slate-400">${(k.photos || []).length} foto(s)</span>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-2">${escapeHtml(k.model)}</h3>
+                        <div class="bg-[#0f172a] border-l-4 border-emerald-500 p-2.5 rounded-md text-xs text-slate-300 line-clamp-3">
+                            <strong>Alimentação:</strong> ${escapeHtml(k.power || 'Não informado')}
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center gap-2 pt-3 border-t border-[#334155]">
+                        <button type="button" onclick="openKBModal('${k.id}')" class="bg-[#334155] hover:bg-[#475569] text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+                            Editar / Ver Fotos
+                        </button>
+                        <button type="button" onclick="createOSFromKB('${k.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+                            Usar em Nova OS
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        // =========================================================================
+        // MODAL DE ORDEM DE SERVIÇO (CRUD FIRESTORE)
+        // =========================================================================
+        window.openRepairModal = function(id = null) {
+            populateKBSelect();
+            document.getElementById('osPhotoInput').value = '';
+            document.getElementById('newLogInput').value = '';
+            const btnDelete = document.getElementById('btnDeleteOS');
+
+            if (id) {
+                const item = osList.find(x => x.id === id);
+                if (!item) return;
+                document.getElementById('repairModalTitle').textContent = `Bancada — ${item.egestor} (S/N: ${item.serial})`;
+                document.getElementById('osId').value = item.id;
+                document.getElementById('osEgestor').value = item.egestor;
+                document.getElementById('osSerial').value = item.serial;
+                document.getElementById('osModel').value = item.model;
+                document.getElementById('osStatus').value = item.status;
+                document.getElementById('osVisual').value = item.visual || '';
+                document.getElementById('osPower').value = item.power || '';
+                document.getElementById('osTests').value = item.tests || '';
+                currentOSPhotos = JSON.parse(JSON.stringify(item.photos || []));
+                currentOSComponents = JSON.parse(JSON.stringify(item.components || []));
+                currentOSLogs = JSON.parse(JSON.stringify(item.logs || []));
+                btnDelete.classList.remove('hidden');
+            } else {
+                document.getElementById('repairModalTitle').textContent = 'Novo Equipamento em Bancada';
+                document.getElementById('osId').value = '';
+                document.getElementById('osEgestor').value = '';
+                document.getElementById('osSerial').value = '';
+                document.getElementById('osModel').value = '';
+                document.getElementById('osStatus').value = 'Aguardando Proposta';
+                document.getElementById('osVisual').value = '';
+                document.getElementById('osPower').value = '';
+                document.getElementById('osTests').value = '';
+                currentOSPhotos = [];
+                currentOSComponents = [];
+                currentOSLogs = [];
+                btnDelete.classList.add('hidden');
+            }
+
+            window.currentOSComponents = currentOSComponents;
+            renderPhotos('os');
+            renderComponents();
+            renderLogs();
+            openModal('repairModal');
+        };
+
+        window.createOSFromKB = function(kbId) {
+            const kb = kbList.find(k => k.id === kbId);
+            openRepairModal();
+            if (kb) {
+                document.getElementById('osModel').value = kb.model;
+                document.getElementById('osPower').value = kb.power || '';
+                document.getElementById('osTests').value = kb.tests || '';
+                currentOSPhotos = JSON.parse(JSON.stringify(kb.photos || []));
+                renderPhotos('os');
+            }
+        };
+
+        function populateKBSelect() {
+            const sel = document.getElementById('kbTemplateSelect');
+            if (!sel) return;
+            sel.innerHTML = '<option value="">Carregar instrução salva...</option>' +
+                kbList.map(k => `<option value="${k.id}">${escapeHtml(k.model)}</option>`).join('');
+        }
+
+        window.applyKBTemplate = function() {
+            const kbId = document.getElementById('kbTemplateSelect').value;
+            if (!kbId) return;
+            const kb = kbList.find(k => k.id === kbId);
+            if (!kb) return;
+            if (!document.getElementById('osModel').value) document.getElementById('osModel').value = kb.model;
+            document.getElementById('osPower').value = kb.power || '';
+            document.getElementById('osTests').value = kb.tests || '';
+            if (kb.photos && kb.photos.length > 0) {
+                currentOSPhotos = [...currentOSPhotos, ...JSON.parse(JSON.stringify(kb.photos))];
+                renderPhotos('os');
+            }
+            showToast(`Modelo "${kb.model}" aplicado!`, 'success');
+        };
+
+        window.saveCurrentAsKB = async function() {
+            if (!currentUser || !db) return;
+            const model = document.getElementById('osModel').value.trim();
+            if (!model) {
+                showToast('Preencha o campo "Equipamento / Modelo" antes de salvar como modelo.', 'error');
+                return;
+            }
+            const power = document.getElementById('osPower').value.trim();
+            const tests = document.getElementById('osTests').value.trim();
+
+            const existing = kbList.find(k => (k.model || '').toLowerCase() === model.toLowerCase());
+            const kbId = existing ? existing.id : 'kb-' + Date.now();
+            const kbObj = {
+                model,
+                power,
+                tests,
+                photos: JSON.parse(JSON.stringify(currentOSPhotos)),
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', kbId), kbObj);
+                showToast(`Instrução padrão para "${model}" salva na nuvem!`, 'success');
+            } catch (e) {
+                showToast('Erro ao salvar modelo (verifique o tamanho das fotos).', 'error');
+            }
+        };
+
+        window.addComponentRow = function(comp = { ref: '', desc: '', qty: 1, status: 'Solicitado' }) {
+            currentOSComponents.push(comp);
+            window.currentOSComponents = currentOSComponents;
+            renderComponents();
+        };
+
+        function renderComponents() {
+            window.currentOSComponents = currentOSComponents;
+            const container = document.getElementById('componentsContainer');
+            if (currentOSComponents.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400">Nenhum componente adicionado para solicitação.</p>';
+                return;
+            }
+            container.innerHTML = currentOSComponents.map((c, idx) => `
+                <div class="grid grid-cols-1 sm:grid-cols-[100px_1fr_75px_145px_38px] gap-2 items-center">
+                    <input type="text" placeholder="Ref (Ex: U4)" value="${escapeHtml(c.ref)}" oninput="window.currentOSComponents[${idx}].ref = this.value" onchange="window.currentOSComponents[${idx}].ref = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs font-mono">
+                    <input type="text" placeholder="Componente / Código" value="${escapeHtml(c.desc)}" oninput="window.currentOSComponents[${idx}].desc = this.value" onchange="window.currentOSComponents[${idx}].desc = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
+                    <input type="number" min="1" value="${c.qty}" oninput="window.currentOSComponents[${idx}].qty = this.value" onchange="window.currentOSComponents[${idx}].qty = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
+                    <select onchange="window.currentOSComponents[${idx}].status = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2 py-2 text-xs">
+                        <option value="Solicitado" ${c.status === 'Solicitado' ? 'selected' : ''}>Solicitado</option>
+                        <option value="Chegou / Disponível" ${c.status === 'Chegou / Disponível' ? 'selected' : ''}>Chegou</option>
+                        <option value="Instalado" ${c.status === 'Instalado' ? 'selected' : ''}>Instalado</option>
+                    </select>
+                    <button type="button" onclick="removeComponent(${idx})" class="bg-red-500/15 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 rounded-lg p-2 text-xs font-bold transition flex justify-center items-center">✕</button>
+                </div>
+            `).join('');
+        }
+
+        window.removeComponent = function(idx) {
+            currentOSComponents.splice(idx, 1);
+            window.currentOSComponents = currentOSComponents;
+            renderComponents();
+        };
+
+        window.addLogEntry = function() {
+            const input = document.getElementById('newLogInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            currentOSLogs.unshift({ date: dateStr, text });
+            input.value = '';
+            renderLogs();
+        };
+
+        function renderLogs() {
+            const list = document.getElementById('osLogList');
+            if (currentOSLogs.length === 0) {
+                list.innerHTML = '<p class="text-xs text-slate-400">Nenhuma anotação no histórico ainda.</p>';
+                return;
+            }
+            list.innerHTML = currentOSLogs.map((l, idx) => `
+                <div class="bg-[#0f172a] border-l-4 border-emerald-500 p-3 rounded-lg text-sm">
+                    <div class="flex justify-between items-center text-xs text-slate-400 mb-1">
+                        <span class="font-semibold text-slate-300">${escapeHtml(l.date)}</span>
+                        <button type="button" onclick="removeLog(${idx})" class="text-red-400 hover:text-red-300 text-xs">remover</button>
+                    </div>
+                    <p class="text-slate-200 leading-relaxed">${escapeHtml(l.text)}</p>
+                </div>
+            `).join('');
+        }
+
+        window.removeLog = function(idx) {
+            currentOSLogs.splice(idx, 1);
+            renderLogs();
+        };
+
+        window.handlePhotoUpload = function(event, target) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 800;
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+                        const photoObj = { src: compressedDataUrl, name: file.name };
+
+                        if (target === 'os') {
+                            currentOSPhotos.push(photoObj);
+                            renderPhotos('os');
+                        } else {
+                            currentKBPhotos.push(photoObj);
+                            renderPhotos('kb');
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        };
+
+        function renderPhotos(target) {
+            const arr = target === 'os' ? currentOSPhotos : currentKBPhotos;
+            const grid = document.getElementById(target === 'os' ? 'osPhotoGrid' : 'kbPhotoGrid');
+            grid.innerHTML = arr.map((p, idx) => `
+                <div class="relative rounded-lg overflow-hidden border border-[#334155] bg-black group">
+                    <img src="${p.src}" alt="${escapeHtml(p.name)}" onclick="openLightbox('${p.src}', '${escapeHtml(p.name)}')" class="w-full h-28 object-cover cursor-zoom-in group-hover:opacity-90 transition">
+                    <button type="button" onclick="removePhoto('${target}', ${idx})" class="absolute top-1.5 right-1.5 bg-red-600/90 hover:bg-red-500 text-white px-2 py-0.5 text-xs font-bold rounded">✕</button>
+                    <div class="text-[11px] px-2 py-1 bg-[#0f172a] text-slate-400 truncate" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+                </div>
+            `).join('');
+        }
+
+        window.removePhoto = function(target, idx) {
+            if (target === 'os') {
+                currentOSPhotos.splice(idx, 1);
+                renderPhotos('os');
+            } else {
+                currentKBPhotos.splice(idx, 1);
+                renderPhotos('kb');
+            }
+        };
+
+        window.openLightbox = function(src, caption) {
+            const lb = document.getElementById('lightbox');
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxCaption').textContent = caption;
+            lb.classList.remove('hidden');
+            lb.classList.add('flex');
+        };
+
+        window.saveOS = async function() {
+            if (!currentUser || !db) return;
+
+            const egestor = document.getElementById('osEgestor').value.trim();
+            const serial = document.getElementById('osSerial').value.trim();
+            const model = document.getElementById('osModel').value.trim();
+
+            if (!egestor || !serial || !model) {
+                showToast('Preencha os campos obrigatórios: E-Gestor, Nº de Série e Equipamento.', 'error');
+                return;
+            }
+
+            const pendingNote = document.getElementById('newLogInput').value.trim();
+            if (pendingNote) {
+                addLogEntry();
+            }
+
+            const btnSave = document.getElementById('btnSaveOS');
+            btnSave.disabled = true;
+            btnSave.textContent = 'Salvando...';
+
+            const id = document.getElementById('osId').value || ('os-' + Date.now());
+            const record = {
+                egestor,
+                serial,
+                model,
+                status: document.getElementById('osStatus').value,
+                visual: document.getElementById('osVisual').value.trim(),
+                power: document.getElementById('osPower').value.trim(),
+                tests: document.getElementById('osTests').value.trim(),
+                photos: currentOSPhotos,
+                components: window.currentOSComponents,
+                logs: currentOSLogs,
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id), record);
+                closeModal('repairModal');
+                showToast(`Ordem ${egestor} salva e sincronizada!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao salvar na nuvem (verifique se anexou fotos demais em uma única OS).', 'error');
+            } finally {
+                btnSave.disabled = false;
+                btnSave.textContent = 'Salvar na Nuvem';
+            }
+        };
+
+        window.confirmDeleteOS = function() {
+            const id = document.getElementById('osId').value;
+            if (!id || !currentUser || !db) return;
+            openConfirm('Deseja realmente excluir este registro de equipamento da nuvem?', async () => {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id));
+                    closeModal('repairModal');
+                    showToast('Registro excluído da nuvem.', 'success');
+                } catch (err) {
+                    showToast('Erro ao excluir registro.', 'error');
+                }
+            });
+        };
+
+        // =========================================================================
+        // MODAL DE BIBLIOTECA DE INSTRUÇÕES (CRUD FIRESTORE)
+        // =========================================================================
+        window.openKBModal = function(id = null) {
+            document.getElementById('kbPhotoInput').value = '';
+            const btnDelete = document.getElementById('btnDeleteKB');
+            if (id) {
+                const k = kbList.find(x => x.id === id);
+                if (!k) return;
+                document.getElementById('kbId').value = k.id;
+                document.getElementById('kbModel').value = k.model;
+                document.getElementById('kbPower').value = k.power || '';
+                document.getElementById('kbTests').value = k.tests || '';
+                currentKBPhotos = JSON.parse(JSON.stringify(k.photos || []));
+                btnDelete.classList.remove('hidden');
+            } else {
+                document.getElementById('kbId').value = '';
+                document.getElementById('kbModel').value = '';
+                document.getElementById('kbPower').value = '';
+                document.getElementById('kbTests').value = '';
+                currentKBPhotos = [];
+                btnDelete.classList.add('hidden');
+            }
+            renderPhotos('kb');
+            openModal('kbModal');
+        };
+
+        window.saveKB = async function() {
+            if (!currentUser || !db) return;
+            const model = document.getElementById('kbModel').value.trim();
+            if (!model) {
+                showToast('Informe o nome do Equipamento / Placa.', 'error');
+                return;
+            }
+            const id = document.getElementById('kbId').value || ('kb-' + Date.now());
+            const record = {
+                model,
+                power: document.getElementById('kbPower').value.trim(),
+                tests: document.getElementById('kbTests').value.trim(),
+                photos: currentKBPhotos,
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', id), record);
+                closeModal('kbModal');
+                showToast('Instrução padrão salva na nuvem!', 'success');
+            } catch (err) {
+                showToast('Erro ao salvar instrução na nuvem.', 'error');
+            }
+        };
+
+        window.confirmDeleteKB = function() {
+            const id = document.getElementById('kbId').value;
+            if (!id || !currentUser || !db) return;
+            openConfirm('Excluir esta instrução padrão da biblioteca?', async () => {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', id));
+                    closeModal('kbModal');
+                    showToast('Instrução removida.', 'success');
+                } catch (err) {
+                    showToast('Erro ao remover instrução.', 'error');
+                }
+            });
+        };
+
+        // =========================================================================
+        // UTILITÁRIOS (MODAIS, BACKUP JSON, TOAST, PWA)
+        // =========================================================================
+        window.openModal = function(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        };
+
+        window.closeModal = function(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        function openConfirm(message, onConfirm) {
+            document.getElementById('confirmModalMsg').textContent = message;
+            const btn = document.getElementById('confirmModalBtn');
+            btn.onclick = () => {
+                closeModal('confirmModal');
+                onConfirm();
+            };
+            openModal('confirmModal');
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toastBox');
+            const dot = document.getElementById('toastDot');
+            document.getElementById('toastText').textContent = message;
+            dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (type === 'error' ? 'bg-red-500' : 'bg-emerald-400');
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+            }, 3500);
+        }
+
+        window.exportBackup = function() {
+            const data = {
+                exportedAt: new Date().toISOString(),
+                osList,
+                kbList
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_bancada_nuvem_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON exportado!', 'success');
+        };
+
+        window.importBackup = function(event) {
+            if (!currentUser || !db) return;
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.osList)) {
+                        for (const item of parsed.osList) {
+                            const docId = item.id || ('os-' + Date.now() + Math.floor(Math.random() * 1000));
+                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', docId), item);
+                        }
+                    }
+                    if (Array.isArray(parsed.kbList)) {
+                        for (const kb of parsed.kbList) {
+                            const docId = kb.id || ('kb-' + Date.now() + Math.floor(Math.random() * 1000));
+                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', docId), kb);
+                        }
+                    }
+                    showToast('Backup importado e enviado para a nuvem!', 'success');
+                } catch (err) {
+                    showToast('Arquivo de backup inválido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // PWA Setup
+        let deferredInstallPrompt = null;
+        function generateAppIconDataURL(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, size, size);
+            const pad = size * 0.1;
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = size * 0.05;
+            ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+            const chip = size * 0.42;
+            const chipPos = (size - chip) / 2;
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(chipPos, chipPos, chip, chip);
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = size * 0.035;
+            ctx.strokeRect(chipPos, chipPos, chip, chip);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.round(size * 0.22)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('EG', size / 2, size / 2 + size * 0.02);
+            return canvas.toDataURL('image/png');
+        }
+
+        function setupPWA() {
+            try {
+                const icon192 = generateAppIconDataURL(192);
+                const icon512 = generateAppIconDataURL(512);
+                document.getElementById('pwaFavicon').href = icon192;
+                document.getElementById('pwaAppleIcon').href = icon192;
+                const baseUrl = window.location.href.split('?')[0].split('#')[0];
+                const manifest = {
+                    id: baseUrl,
+                    name: 'Bancada Eletrônica — E-Gestor',
+                    short_name: 'Bancada EG',
+                    start_url: baseUrl,
+                    scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
+                    display: 'standalone',
+                    background_color: '#0f172a',
+                    theme_color: '#0f172a',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
+            } catch (e) {}
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('btnInstallPWA');
+            btn.classList.remove('hidden');
+            btn.classList.add('flex');
+        });
+
+        window.installPWA = async function() {
+            if (!deferredInstallPrompt) {
+                showToast('Abra o menu (⋮) do Chrome e toque em "Instalar aplicativo".', 'info');
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') deferredInstallPrompt = null;
+        };
+
+        setupPWA();
+    </script>
+</body>
+</html>
