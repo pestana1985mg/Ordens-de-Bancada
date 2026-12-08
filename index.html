@@ -51,7 +51,7 @@
             <!-- Aviso caso o usuário ainda não tenha colado a configuração do Firebase no GitHub -->
             <div id="configWarningBox" class="hidden mb-5 bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 text-xs text-amber-200 leading-relaxed">
                 <strong class="block text-amber-400 mb-1">Configuração da Nuvem Pendente:</strong>
-                Para sincronizar entre PC e Android no GitHub Pages, cole os dados do seu projeto Firebase no bloco <code class="bg-black/40 px-1 py-0.5 rounded">FIREBASE_CONFIG_USUARIO</code> dentro do arquivo <code class="bg-black/40 px-1 py-0.5 rounded">index.html</code> (veja o guia ao lado).
+                Para sincronizar entre PC e Android no GitHub Pages, confira os dados do seu projeto Firebase no arquivo <code class="bg-black/40 px-1 py-0.5 rounded">firebase-config.js</code>.
             </div>
 
             <form id="loginForm" onsubmit="handleEmailAuth(event)" class="space-y-4">
@@ -94,7 +94,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.4</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.5</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -138,7 +138,7 @@
         <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
 
             <!-- PAINEL DE MÉTRICAS -->
-            <section id="metricsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6"></section>
+            <section id="metricsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-6"></section>
 
             <!-- ABAS DE NAVEGAÇÃO -->
             <nav class="flex gap-2 border-b border-[#334155] pb-3 mb-5 overflow-x-auto">
@@ -162,7 +162,7 @@
                         <option value="Aguardando Proposta">Aguardando Proposta</option>
                         <option value="Aguardando componentes">Aguardando componentes</option>
                         <option value="Testar em campo">Testar em campo</option>
-                        <option value="Sem reparo">Sem reparo<option>
+                        <option value="Sem reparo">Sem reparo</option>
                         <option value="Reparado">Reparado</option>
                     </select>
                 </div>
@@ -397,18 +397,10 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // =========================================================================
-        // COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE (PARA USO NO GITHUB)
-        // =========================================================================
-        const FIREBASE_CONFIG_USUARIO = {
-            apiKey: "AIzaSyAWTdkxuPHBHg8B8gMF4_qZiOt2VzYfZGk",
-            authDomain: "bancada-eletronica.firebaseapp.com",
-            projectId: "bancada-eletronica",
-            storageBucket: "bancada-eletronica.firebasestorage.app",
-            messagingSenderId: "344098429567",
-            appId: "1:344098429567:web:2d7c49ef7aa5c93128bd4a"
-        };
-        // =========================================================================
+        const externalConfig =
+            typeof window.FIREBASE_CONFIG_USUARIO !== "undefined"
+                ? window.FIREBASE_CONFIG_USUARIO
+                : null;
 
         let firebaseConfig = null;
         let isPreviewEnvironment = false;
@@ -416,8 +408,8 @@
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
             firebaseConfig = JSON.parse(__firebase_config);
             isPreviewEnvironment = true;
-        } else if (FIREBASE_CONFIG_USUARIO.apiKey && FIREBASE_CONFIG_USUARIO.projectId) {
-            firebaseConfig = FIREBASE_CONFIG_USUARIO;
+        } else if (externalConfig && externalConfig.apiKey && externalConfig.projectId) {
+            firebaseConfig = externalConfig;
         }
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'bancada-eletronica-prod';
@@ -435,17 +427,20 @@
         let currentOSComponents = [];
         let currentOSLogs = [];
         let currentKBPhotos = [];
-        const APP_VERSION = "v1.0.4";
-const versionBadge = document.getElementById("appVersionBadge");
-if (versionBadge) versionBadge.textContent = APP_VERSION;
-         
+
+        // Expõe no escopo global para eventos inline do HTML (ex.: onchange nos campos de componente)
+        window.currentOSComponents = currentOSComponents;
+
+        const APP_VERSION = "v1.0.5";
+        const versionBadge = document.getElementById("appVersionBadge");
+        if (versionBadge) versionBadge.textContent = APP_VERSION;
+
         // Inicializa Firebase se configurado
         if (firebaseConfig) {
             app = initializeApp(firebaseConfig);
             auth = getAuth(app);
             db = getFirestore(app);
 
-            // Se estiver rodando na prévia integrada, autentica automaticamente
             if (isPreviewEnvironment) {
                 (async () => {
                     try {
@@ -477,7 +472,6 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 }
             });
         } else {
-            // Mostra aviso na tela de login orientando a colar as chaves do Firebase
             document.getElementById('configWarningBox').classList.remove('hidden');
         }
 
@@ -487,7 +481,7 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
         window.handleEmailAuth = async function(e) {
             e.preventDefault();
             if (!auth) {
-                showAuthError('Cole primeiro a configuração do Firebase no arquivo index.html.');
+                showAuthError('Confira a configuração do Firebase no arquivo firebase-config.js.');
                 return;
             }
             const email = document.getElementById('authEmail').value.trim();
@@ -504,7 +498,7 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
 
         window.handleRegisterAccount = async function() {
             if (!auth) {
-                showAuthError('Cole primeiro a configuração do Firebase no arquivo index.html.');
+                showAuthError('Confira a configuração do Firebase no arquivo firebase-config.js.');
                 return;
             }
             const email = document.getElementById('authEmail').value.trim();
@@ -559,7 +553,6 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 snapshot.forEach((docSnap) => {
                     items.push({ id: docSnap.id, ...docSnap.data() });
                 });
-                // Ordena em memória pelos mais recentes
                 items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
                 osList = items;
                 renderOSList();
@@ -610,8 +603,8 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
             switch (status) {
                 case 'Aguardando Proposta': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
                 case 'Aguardando componentes': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                case 'Testar em campo': return 'bg-amber-500/20 text-amber-300 border border-amber500/30';
-                case 'Sem reapro': return 'bg-red-500/20 text-red-300 border border-red500/30';
+                case 'Testar em campo': return 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
+                case 'Sem reparo': return 'bg-red-500/20 text-red-300 border border-red-500/30';
                 case 'Reparado': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                 default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
             }
@@ -622,9 +615,9 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 total: osList.length,
                 proposta: osList.filter(x => x.status === 'Aguardando Proposta').length,
                 componentes: osList.filter(x => x.status === 'Aguardando componentes').length,
-                Testar: osList.filter(x => x.status ==='Testar em campo').length,
-                reparo: osList.filter(x => x.status ==='Sem reparo').length,
-                Reparado: osList.filter(x => x.status === 'Reparado').length,
+                testar: osList.filter(x => x.status === 'Testar em campo').length,
+                reparo: osList.filter(x => x.status === 'Sem reparo').length,
+                reparado: osList.filter(x => x.status === 'Reparado').length,
             };
 
             const grid = document.getElementById('metricsGrid');
@@ -638,20 +631,20 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                     <div class="text-2xl font-bold text-blue-400 mt-1">${counts.proposta}</div>
                 </div>
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Testar em campo</div>
-                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.Testar}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sem reparo</div>
-                    <div class="text-2xl font-bold text-red-400 mt-1">${counts.reparo}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
                     <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Componentes</div>
                     <div class="text-2xl font-bold text-amber-400 mt-1">${counts.componentes}</div>
                 </div>
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Testar em Campo</div>
+                    <div class="text-2xl font-bold text-purple-400 mt-1">${counts.testar}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sem Reparo</div>
+                    <div class="text-2xl font-bold text-red-400 mt-1">${counts.reparo}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
                     <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reparado</div>
-                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.Reparado}</div>
+                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.reparado}</div>
                 </div>
             `;
         }
@@ -798,6 +791,7 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 btnDelete.classList.add('hidden');
             }
 
+            window.currentOSComponents = currentOSComponents;
             renderPhotos('os');
             renderComponents();
             renderLogs();
@@ -868,10 +862,12 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
 
         window.addComponentRow = function(comp = { ref: '', desc: '', qty: 1, status: 'Solicitado' }) {
             currentOSComponents.push(comp);
+            window.currentOSComponents = currentOSComponents;
             renderComponents();
         };
 
         function renderComponents() {
+            window.currentOSComponents = currentOSComponents;
             const container = document.getElementById('componentsContainer');
             if (currentOSComponents.length === 0) {
                 container.innerHTML = '<p class="text-xs text-slate-400">Nenhum componente adicionado para solicitação.</p>';
@@ -879,10 +875,10 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
             }
             container.innerHTML = currentOSComponents.map((c, idx) => `
                 <div class="grid grid-cols-1 sm:grid-cols-[100px_1fr_75px_145px_38px] gap-2 items-center">
-                    <input type="text" placeholder="Ref (Ex: U4)" value="${escapeHtml(c.ref)}" onchange="currentOSComponents[${idx}].ref = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs font-mono">
-                    <input type="text" placeholder="Componente / Código" value="${escapeHtml(c.desc)}" onchange="currentOSComponents[${idx}].desc = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
-                    <input type="number" min="1" value="${c.qty}" onchange="currentOSComponents[${idx}].qty = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
-                    <select onchange="currentOSComponents[${idx}].status = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2 py-2 text-xs">
+                    <input type="text" placeholder="Ref (Ex: U4)" value="${escapeHtml(c.ref)}" oninput="window.currentOSComponents[${idx}].ref = this.value" onchange="window.currentOSComponents[${idx}].ref = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs font-mono">
+                    <input type="text" placeholder="Componente / Código" value="${escapeHtml(c.desc)}" oninput="window.currentOSComponents[${idx}].desc = this.value" onchange="window.currentOSComponents[${idx}].desc = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
+                    <input type="number" min="1" value="${c.qty}" oninput="window.currentOSComponents[${idx}].qty = this.value" onchange="window.currentOSComponents[${idx}].qty = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2.5 py-2 text-xs">
+                    <select onchange="window.currentOSComponents[${idx}].status = this.value" class="bg-[#0f172a] border border-[#334155] text-white rounded-lg px-2 py-2 text-xs">
                         <option value="Solicitado" ${c.status === 'Solicitado' ? 'selected' : ''}>Solicitado</option>
                         <option value="Chegou / Disponível" ${c.status === 'Chegou / Disponível' ? 'selected' : ''}>Chegou</option>
                         <option value="Instalado" ${c.status === 'Instalado' ? 'selected' : ''}>Instalado</option>
@@ -894,6 +890,7 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
 
         window.removeComponent = function(idx) {
             currentOSComponents.splice(idx, 1);
+            window.currentOSComponents = currentOSComponents;
             renderComponents();
         };
 
@@ -930,7 +927,6 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
             renderLogs();
         };
 
-        // Compressão otimizada para nuvem (mantém nitidez da placa e cabe com folga no Firestore)
         window.handlePhotoUpload = function(event, target) {
             const files = Array.from(event.target.files);
             files.forEach(file => {
@@ -1028,7 +1024,7 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 power: document.getElementById('osPower').value.trim(),
                 tests: document.getElementById('osTests').value.trim(),
                 photos: currentOSPhotos,
-                components: currentOSComponents,
+                components: window.currentOSComponents,
                 logs: currentOSLogs,
                 updatedAt: new Date().toISOString()
             };
@@ -1175,124 +1171,3 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url;
-            a.download = `backup_bancada_nuvem_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Backup JSON exportado!', 'success');
-        };
-
-        window.importBackup = function(event) {
-            if (!currentUser || !db) return;
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async function(e) {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (Array.isArray(parsed.osList)) {
-                        for (const item of parsed.osList) {
-                            const docId = item.id || ('os-' + Date.now() + Math.floor(Math.random() * 1000));
-                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', docId), item);
-                        }
-                    }
-                    if (Array.isArray(parsed.kbList)) {
-                        for (const kb of parsed.kbList) {
-                            const docId = kb.id || ('kb-' + Date.now() + Math.floor(Math.random() * 1000));
-                            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'instrucoes_padrao', docId), kb);
-                        }
-                    }
-                    showToast('Backup importado e enviado para a nuvem!', 'success');
-                } catch (err) {
-                    showToast('Arquivo de backup inválido.', 'error');
-                }
-            };
-            reader.readAsText(file);
-        };
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        // PWA Setup
-        let deferredInstallPrompt = null;
-        function generateAppIconDataURL(size) {
-            const canvas = document.createElement('canvas');
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, size, size);
-            const pad = size * 0.1;
-            ctx.strokeStyle = '#3b82f6';
-            ctx.lineWidth = size * 0.05;
-            ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-            const chip = size * 0.42;
-            const chipPos = (size - chip) / 2;
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(chipPos, chipPos, chip, chip);
-            ctx.strokeStyle = '#10b981';
-            ctx.lineWidth = size * 0.035;
-            ctx.strokeRect(chipPos, chipPos, chip, chip);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `bold ${Math.round(size * 0.22)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('EG', size / 2, size / 2 + size * 0.02);
-            return canvas.toDataURL('image/png');
-        }
-
-        function setupPWA() {
-            try {
-                const icon192 = generateAppIconDataURL(192);
-                const icon512 = generateAppIconDataURL(512);
-                document.getElementById('pwaFavicon').href = icon192;
-                document.getElementById('pwaAppleIcon').href = icon192;
-                const baseUrl = window.location.href.split('?')[0].split('#')[0];
-                const manifest = {
-                    id: baseUrl,
-                    name: 'Bancada Eletrônica — E-Gestor',
-                    short_name: 'Bancada EG',
-                    start_url: baseUrl,
-                    scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
-                    display: 'standalone',
-                    background_color: '#0f172a',
-                    theme_color: '#0f172a',
-                    icons: [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
-                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
-            } catch (e) {}
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            const btn = document.getElementById('btnInstallPWA');
-            btn.classList.remove('hidden');
-            btn.classList.add('flex');
-        });
-
-        window.installPWA = async function() {
-            if (!deferredInstallPrompt) {
-                showToast('Abra o menu (⋮) do Chrome e toque em "Instalar aplicativo".', 'info');
-                return;
-            }
-            deferredInstallPrompt.prompt();
-            const { outcome } = await deferredInstallPrompt.userChoice;
-            if (outcome === 'accepted') deferredInstallPrompt = null;
-        };
-
-        setupPWA();
-    </script>
-</body>
-</html>
