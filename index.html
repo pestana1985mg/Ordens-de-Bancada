@@ -218,6 +218,8 @@
                     <select id="osStatus" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm">
                         <option value="Aguardando Proposta">Aguardando Proposta</option>
                         <option value="Aguardando componentes">Aguardando componentes</option>
+                        <option value="Testar em campo">Testar em campo</option>
+                        <option value="Sem reparo">Sem reparo</option>
                         <option value="Reparado">Reparado</option>
                     </select>
                 </div>
@@ -608,6 +610,8 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
             switch (status) {
                 case 'Aguardando Proposta': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
                 case 'Aguardando componentes': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                case 'Testar em campo': return 'bg-amber-500/20 text-amber-300 border border-amber500/30';
+                case 'Sem reapro': return 'bg-red-500/20 text-red-300 border border-red500/30';
                 case 'Reparado': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                 default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
             }
@@ -618,6 +622,8 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 total: osList.length,
                 proposta: osList.filter(x => x.status === 'Aguardando Proposta').length,
                 componentes: osList.filter(x => x.status === 'Aguardando componentes').length,
+                Testar: osList.filter(x => x.status ==='Testar em campo').length,
+                Reparo: osList.filter(x => x.status ==='Sem reparo').length
                 reparado: osList.filter(x => x.status === 'Reparado').length
             };
 
@@ -630,6 +636,14 @@ if (versionBadge) versionBadge.textContent = APP_VERSION;
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
                     <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Proposta</div>
                     <div class="text-2xl font-bold text-blue-400 mt-1">${counts.proposta}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Testar em campo</div>
+                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.Testar}</div>
+                </div>
+                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sem reparo</div>
+                    <div class="text-2xl font-bold text-red-400 mt-1">${counts.reparo}</div>
                 </div>
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
                     <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Componentes</div>
