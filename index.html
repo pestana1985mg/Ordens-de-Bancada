@@ -95,7 +95,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.10</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.11</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -456,7 +456,7 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const APP_VERSION = "v1.0.10";
+        const APP_VERSION = "v1.0.11";
         const versionBadge = document.getElementById("appVersionBadge");
         if (versionBadge) versionBadge.textContent = APP_VERSION;
 
@@ -696,6 +696,15 @@
             if (tab === 'kb') renderKBList();
         };
 
+        window.filterByMetricStatus = function(statusValue) {
+            const filterSelect = document.getElementById('filterStatus');
+            if (filterSelect) {
+                filterSelect.value = statusValue || '';
+            }
+            window.switchTab('os');
+            renderOSList();
+        };
+
         window.toggleShowHiddenOS = function() {
             showingHiddenOS = !showingHiddenOS;
             renderOSList();
@@ -762,6 +771,7 @@
         }
 
         function renderMetrics() {
+            const activeStatusFilter = document.getElementById('filterStatus')?.value || '';
             const counts = {
                 total: osList.length,
                 proposta: osList.filter(x => x.status === 'Aguardando Proposta').length,
@@ -771,33 +781,64 @@
                 reparado: osList.filter(x => x.status === 'Reparado').length,
             };
 
+            const cards = [
+                {
+                    statusValue: '',
+                    label: 'Total Registros',
+                    value: counts.total,
+                    valueClass: 'text-white',
+                    activeClass: 'border-slate-300 bg-[#273549] ring-1 ring-slate-300/40'
+                },
+                {
+                    statusValue: 'Aguardando Proposta',
+                    label: 'Aguardando Proposta',
+                    value: counts.proposta,
+                    valueClass: 'text-blue-400',
+                    activeClass: 'border-blue-400 bg-blue-500/10 ring-1 ring-blue-400/40'
+                },
+                {
+                    statusValue: 'Aguardando componentes',
+                    label: 'Aguardando Componentes',
+                    value: counts.componentes,
+                    valueClass: 'text-amber-400',
+                    activeClass: 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/40'
+                },
+                {
+                    statusValue: 'Testar em campo',
+                    label: 'Testar em Campo',
+                    value: counts.testar,
+                    valueClass: 'text-purple-400',
+                    activeClass: 'border-purple-400 bg-purple-500/10 ring-1 ring-purple-400/40'
+                },
+                {
+                    statusValue: 'Sem reparo',
+                    label: 'Sem Reparo',
+                    value: counts.reparo,
+                    valueClass: 'text-red-400',
+                    activeClass: 'border-red-400 bg-red-500/10 ring-1 ring-red-400/40'
+                },
+                {
+                    statusValue: 'Reparado',
+                    label: 'Reparado',
+                    value: counts.reparado,
+                    valueClass: 'text-emerald-400',
+                    activeClass: 'border-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-400/40'
+                }
+            ];
+
             const grid = document.getElementById('metricsGrid');
-            grid.innerHTML = `
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Registros</div>
-                    <div class="text-2xl font-bold text-white mt-1">${counts.total}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Proposta</div>
-                    <div class="text-2xl font-bold text-blue-400 mt-1">${counts.proposta}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aguardando Componentes</div>
-                    <div class="text-2xl font-bold text-amber-400 mt-1">${counts.componentes}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Testar em Campo</div>
-                    <div class="text-2xl font-bold text-purple-400 mt-1">${counts.testar}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sem Reparo</div>
-                    <div class="text-2xl font-bold text-red-400 mt-1">${counts.reparo}</div>
-                </div>
-                <div class="bg-[#1e293b] border border-[#334155] rounded-xl p-4">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reparado</div>
-                    <div class="text-2xl font-bold text-emerald-400 mt-1">${counts.reparado}</div>
-                </div>
-            `;
+            grid.innerHTML = cards.map(card => {
+                const isSelected = activeStatusFilter === card.statusValue;
+                const stateClasses = isSelected
+                    ? card.activeClass
+                    : 'border-[#334155] bg-[#1e293b] hover:border-slate-500 hover:bg-[#243247]';
+                return `
+                    <button type="button" onclick="filterByMetricStatus('${card.statusValue}')" class="text-left border ${stateClasses} rounded-xl p-4 transition cursor-pointer focus:outline-none">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">${card.label}</div>
+                        <div class="text-2xl font-bold ${card.valueClass} mt-1">${card.value}</div>
+                    </button>
+                `;
+            }).join('');
         }
 
         window.renderOSList = function() {
