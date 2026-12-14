@@ -95,7 +95,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.9</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.10</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -161,7 +161,7 @@
                         <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <input type="text" id="searchOS" oninput="renderOSList()" placeholder="Buscar por E-Gestor, Nº de Série, Modelo, Defeito ou Componente..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
                     </div>
-                    <select id="filterStatus" onchange="renderOSList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm sm:w-60">
+                    <select id="filterStatus" onchange="renderOSList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm sm:w-56">
                         <option value="">Todos os Status</option>
                         <option value="Aguardando Proposta">Aguardando Proposta</option>
                         <option value="Aguardando componentes">Aguardando componentes</option>
@@ -169,6 +169,10 @@
                         <option value="Sem reparo">Sem reparo</option>
                         <option value="Reparado">Reparado</option>
                     </select>
+                    <button type="button" id="btnToggleHiddenOS" onclick="toggleShowHiddenOS()" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] text-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 whitespace-nowrap">
+                        <span>Ver Ocultas</span>
+                        <span id="hiddenOSCountBadge" class="px-2 py-0.5 text-xs font-mono rounded-full bg-slate-700 text-slate-200">0</span>
+                    </button>
                 </div>
 
                 <div id="osListContainer">
@@ -228,7 +232,7 @@
             <input type="hidden" id="osId">
 
             <!-- Identificação do Equipamento -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
                 <div>
                     <label class="block text-xs font-semibold text-slate-300 mb-1.5">Código E-Gestor *</label>
                     <input type="text" id="osEgestor" placeholder="Ex: EG-2026-1045" class="w-full bg-[#0f172a] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-lg px-3 py-2 text-sm font-mono">
@@ -251,6 +255,17 @@
                         <option value="Reparado">Reparado</option>
                     </select>
                 </div>
+            </div>
+
+            <!-- Controle de Ocultação Manual (para ordens concluídas / sem reparo ou quando desejar) -->
+            <div class="bg-[#0f172a]/70 border border-[#334155] rounded-xl px-4 py-3 mb-5">
+                <label class="flex items-center gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="osHidden" class="w-4 h-4 rounded accent-blue-600">
+                    <div>
+                        <span class="text-xs sm:text-sm font-semibold text-white block">Ocultar esta ordem da lista principal</span>
+                        <span class="text-xs text-slate-400">Ideal após concluir como <strong>Reparado</strong> ou <strong>Sem reparo</strong>. Você poderá consultá-la pelo botão <strong>Ver Ocultas</strong>.</span>
+                    </div>
+                </label>
             </div>
 
             <!-- SEÇÃO 1: INSPEÇÃO VISUAL & INSTRUÇÕES DE BANCADA -->
@@ -441,7 +456,7 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const APP_VERSION = "v1.0.9";
+        const APP_VERSION = "v1.0.10";
         const versionBadge = document.getElementById("appVersionBadge");
         if (versionBadge) versionBadge.textContent = APP_VERSION;
 
@@ -454,6 +469,7 @@
 
         let osList = [];
         let kbList = [];
+        let showingHiddenOS = false;
         let currentOSPhotos = [];
         let currentOSComponents = [];
         let currentOSLogs = [];
@@ -680,6 +696,51 @@
             if (tab === 'kb') renderKBList();
         };
 
+        window.toggleShowHiddenOS = function() {
+            showingHiddenOS = !showingHiddenOS;
+            renderOSList();
+        };
+
+        window.toggleOrderHidden = async function(id, isHidden) {
+            if (!currentUser || !db) return;
+            const item = osList.find(x => x.id === id);
+            if (!item) return;
+
+            const updatedRecord = {
+                ...item,
+                hidden: Boolean(isHidden),
+                updatedAt: new Date().toISOString()
+            };
+            delete updatedRecord.id;
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id), updatedRecord);
+                showToast(
+                    isHidden ? `Ordem ${item.egestor} ocultada da lista principal.` : `Ordem ${item.egestor} voltou para a lista principal.`,
+                    'success'
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao atualizar visibilidade da ordem.', 'error');
+                renderOSList();
+            }
+        };
+
+        function updateHiddenToggleButton(hiddenCount) {
+            const btn = document.getElementById('btnToggleHiddenOS');
+            const badge = document.getElementById('hiddenOSCountBadge');
+            if (!btn || !badge) return;
+
+            badge.textContent = hiddenCount;
+            if (showingHiddenOS) {
+                btn.className = 'bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 whitespace-nowrap';
+                btn.innerHTML = `<span>Voltar p/ Ativas</span><span id="hiddenOSCountBadge" class="px-2 py-0.5 text-xs font-mono rounded-full bg-amber-500/30 text-amber-100">${hiddenCount}</span>`;
+            } else {
+                btn.className = 'bg-[#1e293b] hover:bg-[#334155] border border-[#334155] text-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 whitespace-nowrap';
+                btn.innerHTML = `<span>Ver Ocultas</span><span id="hiddenOSCountBadge" class="px-2 py-0.5 text-xs font-mono rounded-full bg-slate-700 text-slate-200">${hiddenCount}</span>`;
+            }
+        }
+
         function getStatusBadgeClasses(status) {
             switch (status) {
                 case 'Aguardando Proposta': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
@@ -741,10 +802,14 @@
 
         window.renderOSList = function() {
             renderMetrics();
+            const hiddenItems = osList.filter(item => Boolean(item.hidden));
+            updateHiddenToggleButton(hiddenItems.length);
+
+            const baseList = showingHiddenOS ? hiddenItems : osList.filter(item => !item.hidden);
             const query = document.getElementById('searchOS').value.toLowerCase().trim();
             const statusFilter = document.getElementById('filterStatus').value;
 
-            const filtered = osList.filter(item => {
+            const filtered = baseList.filter(item => {
                 const matchStatus = !statusFilter || item.status === statusFilter;
                 const compText = (item.components || []).map(c => `${c.ref} ${c.desc}`).join(' ').toLowerCase();
                 const logsText = (item.logs || []).map(l => l.text).join(' ').toLowerCase();
@@ -760,12 +825,15 @@
 
             const container = document.getElementById('osListContainer');
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum equipamento encontrado. Clique em "+ Nova Ordem" para cadastrar.</div>`;
+                const emptyMsg = showingHiddenOS
+                    ? 'Nenhuma ordem oculta encontrada com os filtros atuais.'
+                    : 'Nenhum equipamento encontrado. Clique em "+ Nova Ordem" para cadastrar.';
+                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">${emptyMsg}</div>`;
                 return;
             }
 
             const rowsHtml = filtered.map(item => `
-                <div onclick="openRepairModal('${item.id}')" class="grid grid-cols-2 md:grid-cols-[170px_200px_1fr_130px] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
+                <div onclick="openRepairModal('${item.id}')" class="grid grid-cols-2 md:grid-cols-[170px_200px_1fr_115px_130px] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
                     <div>
                         <span class="font-mono text-xs sm:text-sm font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
                             ${escapeHtml(item.egestor)}
@@ -779,7 +847,13 @@
                     <div class="col-span-2 md:col-span-1 font-semibold text-sm sm:text-base text-white truncate" title="${escapeHtml(item.model)}">
                         ${escapeHtml(item.model)}
                     </div>
-                    <div class="col-span-2 md:col-span-1 text-right">
+                    <div onclick="event.stopPropagation()" class="flex items-center">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-[#0f172a]/70">
+                            <input type="checkbox" ${item.hidden ? 'checked' : ''} onchange="toggleOrderHidden('${item.id}', this.checked)" class="w-4 h-4 rounded accent-blue-600 cursor-pointer">
+                            <span>Ocultar</span>
+                        </label>
+                    </div>
+                    <div class="text-right">
                         <button type="button" onclick="event.stopPropagation(); openRepairModal('${item.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition w-full md:w-auto">
                             Abrir Ordem
                         </button>
@@ -787,12 +861,20 @@
                 </div>
             `).join('');
 
+            const modeBanner = showingHiddenOS
+                ? `<div class="px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-xs text-amber-200 flex items-center justify-between gap-2">
+                    <span>Exibindo <strong>ordens marcadas como ocultas</strong>. Desmarque <strong>Ocultar</strong> para devolvê-la à lista principal.</span>
+                   </div>`
+                : '';
+
             container.innerHTML = `
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
-                    <div class="hidden md:grid md:grid-cols-[170px_200px_1fr_130px] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                    ${modeBanner}
+                    <div class="hidden md:grid md:grid-cols-[170px_200px_1fr_115px_130px] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
                         <div>E-Gestor</div>
                         <div>Status</div>
                         <div>Equipamento</div>
+                        <div>Ocultar</div>
                         <div class="text-right">Ação</div>
                     </div>
                     ${rowsHtml}
@@ -1014,6 +1096,7 @@
                 document.getElementById('osSerial').value = item.serial;
                 document.getElementById('osModel').value = item.model;
                 document.getElementById('osStatus').value = item.status;
+                document.getElementById('osHidden').checked = Boolean(item.hidden);
                 document.getElementById('osVisual').value = item.visual || '';
                 document.getElementById('osPower').value = item.power || '';
                 document.getElementById('osTests').value = item.tests || '';
@@ -1028,6 +1111,7 @@
                 document.getElementById('osSerial').value = '';
                 document.getElementById('osModel').value = '';
                 document.getElementById('osStatus').value = 'Aguardando Proposta';
+                document.getElementById('osHidden').checked = false;
                 document.getElementById('osVisual').value = '';
                 document.getElementById('osPower').value = '';
                 document.getElementById('osTests').value = '';
@@ -1272,6 +1356,7 @@
                 serial,
                 model,
                 status: document.getElementById('osStatus').value,
+                hidden: Boolean(document.getElementById('osHidden').checked),
                 visual: document.getElementById('osVisual').value.trim(),
                 power: document.getElementById('osPower').value.trim(),
                 tests: document.getElementById('osTests').value.trim(),
@@ -1473,17 +1558,14 @@
         window.addEventListener('popstate', () => {
             if (allowAppExit) return;
 
-            // Sempre mantém uma entrada no histórico para interceptar o próximo Voltar
             armBackButtonGuard();
 
-            // 1. Se algum modal ou foto estiver aberto, apenas fecha
             if (closeAnyOpenOverlay()) {
                 backPressCount = 0;
                 if (backPressTimer) clearTimeout(backPressTimer);
                 return;
             }
 
-            // 2. Conta toques na tela principal: 1º avisa, 2º abre popup de confirmação
             backPressCount++;
             if (backPressCount === 1) {
                 showToast('Pressione Voltar novamente para sair do aplicativo.', 'info');
