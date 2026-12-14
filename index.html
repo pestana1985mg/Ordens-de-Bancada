@@ -95,7 +95,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.11</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.12</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -147,7 +147,7 @@
                     Ordens em Bancada (E-Gestor)
                 </button>
                 <button type="button" id="tab-components" onclick="switchTab('components')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]">
-                    Componentes Solicitados <span id="tabCompCount" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+                    Lista de Componentes Solicitados <span id="tabCompCount" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
                 </button>
                 <button type="button" id="tab-kb" onclick="switchTab('kb')" class="px-4 py-2.5 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-white hover:bg-[#1e293b]">
                     Biblioteca de Instruções de Bancada
@@ -180,23 +180,26 @@
                 </div>
             </section>
 
-            <!-- ABA 2: COMPONENTES SOLICITADOS -->
+            <!-- ABA 2: LISTA DE COMPONENTES SOLICITADOS -->
             <section id="view-components" class="hidden">
                 <div class="flex flex-col md:flex-row gap-3 mb-4">
                     <div class="relative flex-1">
                         <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <input type="text" id="searchComp" oninput="renderAllComponentsList()" placeholder="Buscar por componente, código, referência (U4), E-Gestor ou equipamento..." class="w-full bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl pl-11 pr-4 py-2.5 text-sm">
                     </div>
-                    <select id="filterCompStatus" onchange="renderAllComponentsList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm md:w-56">
-                        <option value="Solicitado">Apenas Solicitados</option>
-                        <option value="">Todos os Status</option>
-                        <option value="Chegou / Disponível">Chegou / Disponível</option>
-                        <option value="Instalado">Instalado</option>
+                    <select id="filterCompStatus" onchange="renderAllComponentsList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm md:w-64">
+                        <option value="unrequested">Ainda não solicitados (Pendentes)</option>
+                        <option value="requested">Já ticados como pedidos</option>
+                        <option value="">Todos os componentes</option>
                     </select>
                     <label class="bg-[#1e293b] border border-[#334155] hover:border-slate-500 text-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer select-none">
                         <input type="checkbox" id="groupSameComponents" onchange="renderAllComponentsList()" class="w-4 h-4 rounded accent-blue-600">
                         Agrupar iguais (compra)
                     </label>
+                    <button type="button" onclick="copyFilteredComponentsList()" class="bg-[#334155] hover:bg-[#475569] text-white rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Copiar lista filtrada para cotação">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        Copiar Lista
+                    </button>
                 </div>
 
                 <div id="allComponentsContainer">
@@ -456,7 +459,7 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const APP_VERSION = "v1.0.11";
+        const APP_VERSION = "v1.0.12";
         const versionBadge = document.getElementById("appVersionBadge");
         if (versionBadge) versionBadge.textContent = APP_VERSION;
 
@@ -474,6 +477,7 @@
         let currentOSComponents = [];
         let currentOSLogs = [];
         let currentKBPhotos = [];
+        let lastRenderedComponentEntries = [];
 
         window.currentOSComponents = currentOSComponents;
 
@@ -735,6 +739,82 @@
             }
         };
 
+        window.toggleComponentOrdered = async function(osId, compIndex, isOrdered) {
+            if (!currentUser || !db) return;
+            const osItem = osList.find(x => x.id === osId);
+            if (!osItem) return;
+
+            const componentsCopy = JSON.parse(JSON.stringify(osItem.components || []));
+            if (!componentsCopy[compIndex]) return;
+
+            componentsCopy[compIndex].ordered = Boolean(isOrdered);
+
+            const updatedRecord = {
+                ...osItem,
+                components: componentsCopy,
+                updatedAt: new Date().toISOString()
+            };
+            delete updatedRecord.id;
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', osId), updatedRecord);
+                const compLabel = componentsCopy[compIndex].desc || componentsCopy[compIndex].ref || 'Componente';
+                showToast(
+                    isOrdered ? `"${compLabel}" marcado no checkout como já pedido.` : `"${compLabel}" desmarcado (pendente de pedido).`,
+                    'success'
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao salvar checkout do componente.', 'error');
+                renderAllComponentsList();
+            }
+        };
+
+        window.toggleGroupedComponentsOrdered = async function(targetsJsonEncoded, isOrdered) {
+            if (!currentUser || !db) return;
+            let targets = [];
+            try {
+                targets = JSON.parse(decodeURIComponent(targetsJsonEncoded));
+            } catch (e) {
+                return;
+            }
+            if (!Array.isArray(targets) || targets.length === 0) return;
+
+            const byOs = new Map();
+            targets.forEach(t => {
+                if (!byOs.has(t.osId)) byOs.set(t.osId, new Set());
+                byOs.get(t.osId).add(t.compIndex);
+            });
+
+            try {
+                for (const [osId, idxSet] of byOs.entries()) {
+                    const osItem = osList.find(x => x.id === osId);
+                    if (!osItem) continue;
+                    const componentsCopy = JSON.parse(JSON.stringify(osItem.components || []));
+                    idxSet.forEach(idx => {
+                        if (componentsCopy[idx]) {
+                            componentsCopy[idx].ordered = Boolean(isOrdered);
+                        }
+                    });
+                    const updatedRecord = {
+                        ...osItem,
+                        components: componentsCopy,
+                        updatedAt: new Date().toISOString()
+                    };
+                    delete updatedRecord.id;
+                    await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', osId), updatedRecord);
+                }
+                showToast(
+                    isOrdered ? 'Itens agrupados marcados como já pedidos.' : 'Itens agrupados retornaram para pendentes.',
+                    'success'
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao atualizar itens agrupados.', 'error');
+                renderAllComponentsList();
+            }
+        };
+
         function updateHiddenToggleButton(hiddenCount) {
             const btn = document.getElementById('btnToggleHiddenOS');
             const badge = document.getElementById('hiddenOSCountBadge');
@@ -758,15 +838,6 @@
                 case 'Sem reparo': return 'bg-red-500/20 text-red-300 border border-red-500/30';
                 case 'Reparado': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                 default: return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
-            }
-        }
-
-        function getComponentStatusBadgeClasses(status) {
-            switch (status) {
-                case 'Solicitado': return 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                case 'Chegou / Disponível': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                case 'Instalado': return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
-                default: return 'bg-slate-600/30 text-slate-300 border border-slate-500/30';
             }
         }
 
@@ -925,17 +996,18 @@
 
         window.renderAllComponentsList = function() {
             const allItems = [];
-            let pendingCount = 0;
+            let pendingRequestCount = 0;
 
             osList.forEach(os => {
-                (os.components || []).forEach(c => {
+                (os.components || []).forEach((c, compIndex) => {
                     const desc = (c.desc || '').trim();
                     const ref = (c.ref || '').trim();
                     if (!desc && !ref) return;
-                    const status = c.status || 'Solicitado';
-                    if (status === 'Solicitado') pendingCount++;
+                    const ordered = Boolean(c.ordered);
+                    if (!ordered) pendingRequestCount++;
                     allItems.push({
                         osId: os.id,
+                        compIndex,
                         egestor: os.egestor || '',
                         serial: os.serial || '',
                         model: os.model || '',
@@ -943,47 +1015,55 @@
                         ref,
                         desc: desc || '(Sem descrição)',
                         qty: Number(c.qty) || 1,
-                        status
+                        ordered
                     });
                 });
             });
 
             const badge = document.getElementById('tabCompCount');
-            if (badge) badge.textContent = pendingCount;
+            if (badge) badge.textContent = pendingRequestCount;
 
             const query = (document.getElementById('searchComp')?.value || '').toLowerCase().trim();
-            const statusFilter = document.getElementById('filterCompStatus')?.value || '';
+            const requestFilter = document.getElementById('filterCompStatus')?.value || 'unrequested';
             const groupSame = document.getElementById('groupSameComponents')?.checked || false;
 
             const filtered = allItems.filter(item => {
-                const matchStatus = !statusFilter || item.status === statusFilter;
+                const matchCheckout =
+                    requestFilter === '' ||
+                    (requestFilter === 'unrequested' && !item.ordered) ||
+                    (requestFilter === 'requested' && item.ordered);
                 const matchQuery = !query ||
                     item.desc.toLowerCase().includes(query) ||
                     item.ref.toLowerCase().includes(query) ||
                     item.egestor.toLowerCase().includes(query) ||
                     item.model.toLowerCase().includes(query) ||
                     item.serial.toLowerCase().includes(query);
-                return matchStatus && matchQuery;
+                return matchCheckout && matchQuery;
             });
 
             const container = document.getElementById('allComponentsContainer');
             if (!container) return;
 
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">Nenhum componente encontrado com os filtros atuais.</div>`;
+                lastRenderedComponentEntries = [];
+                const emptyText = requestFilter === 'unrequested'
+                    ? 'Nenhum componente pendente de solicitação! Todos os itens filtrados já estão ticados como pedidos.'
+                    : 'Nenhum componente encontrado com os filtros atuais.';
+                container.innerHTML = `<div class="text-center py-12 px-4 text-slate-400 bg-[#1e293b] border border-dashed border-[#334155] rounded-xl">${emptyText}</div>`;
                 return;
             }
 
             if (groupSame) {
                 const groupedMap = new Map();
                 filtered.forEach(item => {
-                    const key = `${item.desc.toLowerCase()}||${item.status}`;
+                    const key = `${item.desc.toLowerCase()}||${item.ordered ? '1' : '0'}`;
                     if (!groupedMap.has(key)) {
                         groupedMap.set(key, {
                             desc: item.desc,
-                            status: item.status,
+                            ordered: item.ordered,
                             totalQty: 0,
-                            orders: []
+                            orders: [],
+                            targets: []
                         });
                     }
                     const entry = groupedMap.get(key);
@@ -994,37 +1074,50 @@
                         ref: item.ref,
                         qty: item.qty
                     });
+                    entry.targets.push({ osId: item.osId, compIndex: item.compIndex });
                 });
 
-                const groupedRows = Array.from(groupedMap.values()).map(g => `
-                    <div class="grid grid-cols-1 md:grid-cols-[1fr_90px_165px_1.2fr] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/35 transition">
-                        <div class="font-semibold text-sm text-white">${escapeHtml(g.desc)}</div>
-                        <div>
-                            <span class="font-mono text-xs font-bold bg-slate-700 text-white px-2.5 py-1 rounded-md">
-                                Total: ${g.totalQty}
-                            </span>
+                const groupedList = Array.from(groupedMap.values());
+                lastRenderedComponentEntries = groupedList.map(g => ({
+                    qty: g.totalQty,
+                    desc: g.desc,
+                    refs: g.orders.map(o => o.ref).filter(Boolean).join(', '),
+                    orders: g.orders.map(o => o.egestor).filter(Boolean).join(', ')
+                }));
+
+                const groupedRows = groupedList.map(g => {
+                    const targetsParam = encodeURIComponent(JSON.stringify(g.targets));
+                    return `
+                        <div class="grid grid-cols-1 md:grid-cols-[135px_1fr_95px_1.2fr] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/35 transition ${g.ordered ? 'opacity-70' : ''}">
+                            <div>
+                                <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer select-none px-2.5 py-1.5 rounded-lg border ${g.ordered ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-[#0f172a]/70 border-[#334155] text-slate-200 hover:border-slate-500'}">
+                                    <input type="checkbox" ${g.ordered ? 'checked' : ''} onchange="toggleGroupedComponentsOrdered('${targetsParam}', this.checked)" class="w-4 h-4 rounded accent-emerald-500 cursor-pointer">
+                                    <span>${g.ordered ? 'Já pedido' : 'Marcar'}</span>
+                                </label>
+                            </div>
+                            <div class="font-semibold text-sm text-white ${g.ordered ? 'line-through text-slate-400' : ''}">${escapeHtml(g.desc)}</div>
+                            <div>
+                                <span class="font-mono text-xs font-bold bg-slate-700 text-white px-2.5 py-1 rounded-md">
+                                    Total: ${g.totalQty}
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${g.orders.map(o => `
+                                    <button type="button" onclick="openRepairModal('${o.osId}')" class="font-mono text-xs bg-blue-500/15 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 px-2 py-1 rounded-md transition" title="Abrir ordem ${escapeHtml(o.egestor)}">
+                                        ${escapeHtml(o.egestor)} (${o.qty}x${o.ref ? ' • ' + escapeHtml(o.ref) : ''})
+                                    </button>
+                                `).join('')}
+                            </div>
                         </div>
-                        <div>
-                            <span class="text-xs font-bold px-2.5 py-1 rounded-full inline-block ${getComponentStatusBadgeClasses(g.status)}">
-                                ${escapeHtml(g.status)}
-                            </span>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            ${g.orders.map(o => `
-                                <button type="button" onclick="openRepairModal('${o.osId}')" class="font-mono text-xs bg-blue-500/15 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 px-2 py-1 rounded-md transition" title="Abrir ordem ${escapeHtml(o.egestor)}">
-                                    ${escapeHtml(o.egestor)} (${o.qty}x${o.ref ? ' • ' + escapeHtml(o.ref) : ''})
-                                </button>
-                            `).join('')}
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
 
                 container.innerHTML = `
                     <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
-                        <div class="hidden md:grid md:grid-cols-[1fr_90px_165px_1.2fr] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <div class="hidden md:grid md:grid-cols-[135px_1fr_95px_1.2fr] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                            <div>Checkout</div>
                             <div>Componente / Código</div>
                             <div>Qtd. Total</div>
-                            <div>Status</div>
                             <div>Ordens Vinculadas (clique para abrir)</div>
                         </div>
                         ${groupedRows}
@@ -1033,19 +1126,27 @@
                 return;
             }
 
+            lastRenderedComponentEntries = filtered.map(item => ({
+                qty: item.qty,
+                desc: item.desc,
+                refs: item.ref,
+                orders: item.egestor
+            }));
+
             const rowsHtml = filtered.map(item => `
-                <div onclick="openRepairModal('${item.osId}')" class="grid grid-cols-1 md:grid-cols-[1.3fr_90px_70px_165px_150px_1fr_115px] gap-2 md:gap-3 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
-                    <div class="font-semibold text-sm text-white">${escapeHtml(item.desc)}</div>
+                <div onclick="openRepairModal('${item.osId}')" class="grid grid-cols-1 md:grid-cols-[135px_1.3fr_90px_70px_150px_1fr_115px] gap-2 md:gap-3 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer ${item.ordered ? 'opacity-70' : ''}">
+                    <div onclick="event.stopPropagation()">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer select-none px-2.5 py-1.5 rounded-lg border ${item.ordered ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-[#0f172a]/70 border-[#334155] text-slate-200 hover:border-slate-500'}">
+                            <input type="checkbox" ${item.ordered ? 'checked' : ''} onchange="toggleComponentOrdered('${item.osId}', ${item.compIndex}, this.checked)" class="w-4 h-4 rounded accent-emerald-500 cursor-pointer">
+                            <span>${item.ordered ? 'Já pedido' : 'Pedir'}</span>
+                        </label>
+                    </div>
+                    <div class="font-semibold text-sm text-white ${item.ordered ? 'line-through text-slate-400' : ''}">${escapeHtml(item.desc)}</div>
                     <div class="font-mono text-xs text-slate-300">
                         <span class="md:hidden text-slate-400">Ref: </span>${escapeHtml(item.ref || '—')}
                     </div>
                     <div class="font-mono text-xs font-bold text-slate-200">
                         <span class="md:hidden text-slate-400 font-normal">Qtd: </span>${item.qty}
-                    </div>
-                    <div>
-                        <span class="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${getComponentStatusBadgeClasses(item.status)}">
-                            ${escapeHtml(item.status)}
-                        </span>
                     </div>
                     <div>
                         <span class="font-mono text-xs font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
@@ -1065,11 +1166,11 @@
 
             container.innerHTML = `
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
-                    <div class="hidden md:grid md:grid-cols-[1.3fr_90px_70px_165px_150px_1fr_115px] gap-3 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                    <div class="hidden md:grid md:grid-cols-[135px_1.3fr_90px_70px_150px_1fr_115px] gap-3 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <div>Checkout</div>
                         <div>Componente / Código</div>
                         <div>Ref.</div>
                         <div>Qtd.</div>
-                        <div>Status Item</div>
                         <div>E-Gestor</div>
                         <div>Equipamento</div>
                         <div class="text-right">Ação</div>
@@ -1077,6 +1178,36 @@
                     ${rowsHtml}
                 </div>
             `;
+        };
+
+        window.copyFilteredComponentsList = async function() {
+            if (!lastRenderedComponentEntries || lastRenderedComponentEntries.length === 0) {
+                showToast('Não há componentes na lista filtrada para copiar.', 'error');
+                return;
+            }
+
+            const lines = lastRenderedComponentEntries.map(entry => {
+                const refPart = entry.refs ? ` [Ref: ${entry.refs}]` : '';
+                const osPart = entry.orders ? ` — OS: ${entry.orders}` : '';
+                return `${entry.qty}x ${entry.desc}${refPart}${osPart}`;
+            });
+            const textToCopy = lines.join('\n');
+
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(textToCopy);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = textToCopy;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                showToast(`${lines.length} item(ns) copiados para a área de transferência!`, 'success');
+            } catch (err) {
+                showToast('Não foi possível copiar automaticamente.', 'error');
+            }
         };
 
         window.renderKBList = function() {
@@ -1231,8 +1362,8 @@
             }
         };
 
-        window.addComponentRow = function(comp = { ref: '', desc: '', qty: 1, status: 'Solicitado' }) {
-            currentOSComponents.push(comp);
+        window.addComponentRow = function(comp = { ref: '', desc: '', qty: 1, status: 'Solicitado', ordered: false }) {
+            currentOSComponents.push({ ...comp, ordered: Boolean(comp.ordered) });
             window.currentOSComponents = currentOSComponents;
             renderComponents();
         };
@@ -1392,6 +1523,11 @@
             btnSave.textContent = 'Salvando...';
 
             const id = document.getElementById('osId').value || ('os-' + Date.now());
+            const normalizedComponents = (window.currentOSComponents || []).map(c => ({
+                ...c,
+                ordered: Boolean(c.ordered)
+            }));
+
             const record = {
                 egestor,
                 serial,
@@ -1402,7 +1538,7 @@
                 power: document.getElementById('osPower').value.trim(),
                 tests: document.getElementById('osTests').value.trim(),
                 photos: currentOSPhotos,
-                components: window.currentOSComponents,
+                components: normalizedComponents,
                 logs: currentOSLogs,
                 updatedAt: new Date().toISOString()
             };
