@@ -95,7 +95,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.8</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.9</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -392,6 +392,22 @@
         </div>
     </div>
 
+    <!-- MODAL DE CONFIRMAÇÃO DE SAÍDA DO APP (ANDROID / BOTÃO VOLTAR) -->
+    <div id="exitAppModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden justify-center items-center p-4 z-50">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h3 class="text-base font-bold text-white mb-2">Sair do Aplicativo?</h3>
+            <p class="text-sm text-slate-300 mb-5">Deseja realmente fechar o aplicativo Bancada Eletrônica?</p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="cancelExitApp()" class="bg-[#334155] hover:bg-[#475569] text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    Permanecer
+                </button>
+                <button type="button" onclick="confirmExitApp()" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    Sair do App
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST / CAIXA DE MENSAGEM -->
     <div id="toastBox" class="fixed bottom-5 right-5 max-w-sm bg-[#1e293b] border border-blue-500/50 text-white px-4 py-3 rounded-xl shadow-2xl hidden items-center gap-3 z-50 transition-all">
         <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
@@ -399,7 +415,7 @@
     </div>
 
     <!-- LIGHTBOX PARA AMPLIAR FOTOS -->
-    <div id="lightbox" onclick="this.classList.add('hidden'); this.classList.remove('flex')" class="fixed inset-0 bg-black/95 hidden justify-center items-center flex-col p-4 z-50 cursor-zoom-out">
+    <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 bg-black/95 hidden justify-center items-center flex-col p-4 z-50 cursor-zoom-out">
         <img id="lightboxImg" src="" alt="Ampliação da placa" class="max-w-full max-h-[82vh] rounded-lg border border-slate-700 shadow-2xl">
         <p id="lightboxCaption" class="text-slate-200 mt-3 text-sm font-medium"></p>
     </div>
@@ -425,7 +441,7 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const APP_VERSION = "v1.0.8";
+        const APP_VERSION = "v1.0.9";
         const versionBadge = document.getElementById("appVersionBadge");
         if (versionBadge) versionBadge.textContent = APP_VERSION;
 
@@ -1223,6 +1239,12 @@
             lb.classList.add('flex');
         };
 
+        window.closeLightbox = function() {
+            const lb = document.getElementById('lightbox');
+            lb.classList.add('hidden');
+            lb.classList.remove('flex');
+        };
+
         window.saveOS = async function() {
             if (!currentUser || !db) return;
 
@@ -1353,7 +1375,7 @@
         };
 
         // =========================================================================
-        // UTILITÁRIOS (MODAIS, BACKUP JSON, TOAST, PWA)
+        // UTILITÁRIOS (MODAIS, BACKUP JSON, TOAST, PWA & PROTEÇÃO BOTÃO VOLTAR)
         // =========================================================================
         window.openModal = function(modalId) {
             const el = document.getElementById(modalId);
@@ -1391,6 +1413,92 @@
                 box.classList.remove('flex');
             }, 3500);
         }
+
+        // Proteção contra fechamento acidental no botão Voltar do Android
+        let backPressCount = 0;
+        let backPressTimer = null;
+        let allowAppExit = false;
+
+        function armBackButtonGuard() {
+            try {
+                history.pushState({ bancadaGuard: true }, '', window.location.href);
+            } catch (e) {}
+        }
+
+        function closeAnyOpenOverlay() {
+            const lightbox = document.getElementById('lightbox');
+            if (lightbox && !lightbox.classList.contains('hidden')) {
+                closeLightbox();
+                return true;
+            }
+            const exitModal = document.getElementById('exitAppModal');
+            if (exitModal && !exitModal.classList.contains('hidden')) {
+                closeModal('exitAppModal');
+                return true;
+            }
+            const confirmModal = document.getElementById('confirmModal');
+            if (confirmModal && !confirmModal.classList.contains('hidden')) {
+                closeModal('confirmModal');
+                return true;
+            }
+            const repairModal = document.getElementById('repairModal');
+            if (repairModal && !repairModal.classList.contains('hidden')) {
+                closeModal('repairModal');
+                return true;
+            }
+            const kbModal = document.getElementById('kbModal');
+            if (kbModal && !kbModal.classList.contains('hidden')) {
+                closeModal('kbModal');
+                return true;
+            }
+            return false;
+        }
+
+        window.cancelExitApp = function() {
+            backPressCount = 0;
+            if (backPressTimer) clearTimeout(backPressTimer);
+            closeModal('exitAppModal');
+            armBackButtonGuard();
+        };
+
+        window.confirmExitApp = function() {
+            allowAppExit = true;
+            closeModal('exitAppModal');
+            window.close();
+            setTimeout(() => {
+                history.go(-2);
+            }, 150);
+        };
+
+        window.addEventListener('popstate', () => {
+            if (allowAppExit) return;
+
+            // Sempre mantém uma entrada no histórico para interceptar o próximo Voltar
+            armBackButtonGuard();
+
+            // 1. Se algum modal ou foto estiver aberto, apenas fecha
+            if (closeAnyOpenOverlay()) {
+                backPressCount = 0;
+                if (backPressTimer) clearTimeout(backPressTimer);
+                return;
+            }
+
+            // 2. Conta toques na tela principal: 1º avisa, 2º abre popup de confirmação
+            backPressCount++;
+            if (backPressCount === 1) {
+                showToast('Pressione Voltar novamente para sair do aplicativo.', 'info');
+                if (backPressTimer) clearTimeout(backPressTimer);
+                backPressTimer = setTimeout(() => {
+                    backPressCount = 0;
+                }, 2500);
+            } else {
+                backPressCount = 0;
+                if (backPressTimer) clearTimeout(backPressTimer);
+                openModal('exitAppModal');
+            }
+        });
+
+        armBackButtonGuard();
 
         window.exportBackup = function() {
             const data = {
