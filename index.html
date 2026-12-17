@@ -95,7 +95,7 @@
                     <div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bancada Eletrônica</h1>
-                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.12</span>
+                            <span id="appVersionBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-700 text-slate-200">v1.0.13</span>
                             <span id="cloudStatusBadge" class="bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                 Nuvem Sincronizada
@@ -168,6 +168,11 @@
                         <option value="Testar em campo">Testar em campo</option>
                         <option value="Sem reparo">Sem reparo</option>
                         <option value="Reparado">Reparado</option>
+                    </select>
+                    <select id="filterSpreadsheet" onchange="renderOSList()" class="bg-[#1e293b] border border-[#334155] focus:border-blue-500 focus:outline-none text-white rounded-xl px-4 py-2.5 text-sm sm:w-56">
+                        <option value="">Planilha: Todos</option>
+                        <option value="unlogged">Não lançados na planilha</option>
+                        <option value="logged">Lançados em planilha</option>
                     </select>
                     <button type="button" id="btnToggleHiddenOS" onclick="toggleShowHiddenOS()" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] text-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 whitespace-nowrap">
                         <span>Ver Ocultas</span>
@@ -260,13 +265,20 @@
                 </div>
             </div>
 
-            <!-- Controle de Ocultação Manual (para ordens concluídas / sem reparo ou quando desejar) -->
-            <div class="bg-[#0f172a]/70 border border-[#334155] rounded-xl px-4 py-3 mb-5">
-                <label class="flex items-center gap-3 cursor-pointer select-none">
-                    <input type="checkbox" id="osHidden" class="w-4 h-4 rounded accent-blue-600">
+            <!-- Checkouts: Ocultar & Lançado em Planilha -->
+            <div class="bg-[#0f172a]/70 border border-[#334155] rounded-xl px-4 py-3 mb-5 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <label class="flex items-start gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="osHidden" class="w-4 h-4 mt-0.5 rounded accent-blue-600 shrink-0">
                     <div>
-                        <span class="text-xs sm:text-sm font-semibold text-white block">Ocultar esta ordem da lista principal</span>
-                        <span class="text-xs text-slate-400">Ideal após concluir como <strong>Reparado</strong> ou <strong>Sem reparo</strong>. Você poderá consultá-la pelo botão <strong>Ver Ocultas</strong>.</span>
+                        <span class="text-xs sm:text-sm font-semibold text-white block">Ocultar</span>
+                        <span class="text-xs text-slate-400">Esconde esta ordem da lista principal (acessível em <strong>Ver Ocultas</strong>).</span>
+                    </div>
+                </label>
+                <label class="flex items-start gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="osSpreadsheetLogged" class="w-4 h-4 mt-0.5 rounded accent-emerald-500 shrink-0">
+                    <div>
+                        <span class="text-xs sm:text-sm font-semibold text-white block">Lançado em Planilha</span>
+                        <span class="text-xs text-slate-400">Marque quando os dados desta ordem já tiverem sido lançados na planilha separada.</span>
                     </div>
                 </label>
             </div>
@@ -459,7 +471,7 @@
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const APP_VERSION = "v1.0.12";
+        const APP_VERSION = "v1.0.13";
         const versionBadge = document.getElementById("appVersionBadge");
         if (versionBadge) versionBadge.textContent = APP_VERSION;
 
@@ -739,6 +751,31 @@
             }
         };
 
+        window.toggleOrderSpreadsheetLogged = async function(id, isLogged) {
+            if (!currentUser || !db) return;
+            const item = osList.find(x => x.id === id);
+            if (!item) return;
+
+            const updatedRecord = {
+                ...item,
+                spreadsheetLogged: Boolean(isLogged),
+                updatedAt: new Date().toISOString()
+            };
+            delete updatedRecord.id;
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'ordens_bancada', id), updatedRecord);
+                showToast(
+                    isLogged ? `Ordem ${item.egestor} marcada como lançada em planilha.` : `Marcação de planilha removida de ${item.egestor}.`,
+                    'success'
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao salvar status de planilha.', 'error');
+                renderOSList();
+            }
+        };
+
         window.toggleComponentOrdered = async function(osId, compIndex, isOrdered) {
             if (!currentUser || !db) return;
             const osItem = osList.find(x => x.id === osId);
@@ -920,9 +957,15 @@
             const baseList = showingHiddenOS ? hiddenItems : osList.filter(item => !item.hidden);
             const query = document.getElementById('searchOS').value.toLowerCase().trim();
             const statusFilter = document.getElementById('filterStatus').value;
+            const spreadsheetFilter = document.getElementById('filterSpreadsheet')?.value || '';
 
             const filtered = baseList.filter(item => {
                 const matchStatus = !statusFilter || item.status === statusFilter;
+                const isLogged = Boolean(item.spreadsheetLogged);
+                const matchSpreadsheet =
+                    spreadsheetFilter === '' ||
+                    (spreadsheetFilter === 'logged' && isLogged) ||
+                    (spreadsheetFilter === 'unlogged' && !isLogged);
                 const compText = (item.components || []).map(c => `${c.ref} ${c.desc}`).join(' ').toLowerCase();
                 const logsText = (item.logs || []).map(l => l.text).join(' ').toLowerCase();
                 const matchQuery = !query ||
@@ -932,7 +975,7 @@
                     (item.visual || '').toLowerCase().includes(query) ||
                     compText.includes(query) ||
                     logsText.includes(query);
-                return matchStatus && matchQuery;
+                return matchStatus && matchSpreadsheet && matchQuery;
             });
 
             const container = document.getElementById('osListContainer');
@@ -944,34 +987,43 @@
                 return;
             }
 
-            const rowsHtml = filtered.map(item => `
-                <div onclick="openRepairModal('${item.id}')" class="grid grid-cols-2 md:grid-cols-[170px_200px_1fr_115px_130px] gap-2.5 md:gap-4 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
-                    <div>
-                        <span class="font-mono text-xs sm:text-sm font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
-                            ${escapeHtml(item.egestor)}
-                        </span>
+            const rowsHtml = filtered.map(item => {
+                const isLogged = Boolean(item.spreadsheetLogged);
+                return `
+                    <div onclick="openRepairModal('${item.id}')" class="grid grid-cols-2 md:grid-cols-[155px_185px_1fr_110px_175px_125px] gap-2.5 md:gap-3 items-center px-4 sm:px-5 py-3.5 border-b border-[#334155] last:border-b-0 hover:bg-[#334155]/45 transition cursor-pointer">
+                        <div>
+                            <span class="font-mono text-xs sm:text-sm font-bold text-blue-400 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-md inline-block">
+                                ${escapeHtml(item.egestor)}
+                            </span>
+                        </div>
+                        <div class="text-right md:text-left">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${getStatusBadgeClasses(item.status)}">
+                                ${escapeHtml(item.status)}
+                            </span>
+                        </div>
+                        <div class="col-span-2 md:col-span-1 font-semibold text-sm sm:text-base text-white truncate" title="${escapeHtml(item.model)}">
+                            ${escapeHtml(item.model)}
+                        </div>
+                        <div onclick="event.stopPropagation()" class="flex items-center">
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-[#0f172a]/70">
+                                <input type="checkbox" ${item.hidden ? 'checked' : ''} onchange="toggleOrderHidden('${item.id}', this.checked)" class="w-4 h-4 rounded accent-blue-600 cursor-pointer">
+                                <span>Ocultar</span>
+                            </label>
+                        </div>
+                        <div onclick="event.stopPropagation()" class="flex items-center justify-end md:justify-start">
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer select-none px-2 py-1 rounded-lg border ${isLogged ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'text-slate-300 border-transparent hover:bg-[#0f172a]/70'}">
+                                <input type="checkbox" ${isLogged ? 'checked' : ''} onchange="toggleOrderSpreadsheetLogged('${item.id}', this.checked)" class="w-4 h-4 rounded accent-emerald-500 cursor-pointer">
+                                <span>Lançado em Planilha</span>
+                            </label>
+                        </div>
+                        <div class="col-span-2 md:col-span-1 text-right">
+                            <button type="button" onclick="event.stopPropagation(); openRepairModal('${item.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition w-full md:w-auto">
+                                Abrir Ordem
+                            </button>
+                        </div>
                     </div>
-                    <div class="text-right md:text-left">
-                        <span class="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${getStatusBadgeClasses(item.status)}">
-                            ${escapeHtml(item.status)}
-                        </span>
-                    </div>
-                    <div class="col-span-2 md:col-span-1 font-semibold text-sm sm:text-base text-white truncate" title="${escapeHtml(item.model)}">
-                        ${escapeHtml(item.model)}
-                    </div>
-                    <div onclick="event.stopPropagation()" class="flex items-center">
-                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-[#0f172a]/70">
-                            <input type="checkbox" ${item.hidden ? 'checked' : ''} onchange="toggleOrderHidden('${item.id}', this.checked)" class="w-4 h-4 rounded accent-blue-600 cursor-pointer">
-                            <span>Ocultar</span>
-                        </label>
-                    </div>
-                    <div class="text-right">
-                        <button type="button" onclick="event.stopPropagation(); openRepairModal('${item.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition w-full md:w-auto">
-                            Abrir Ordem
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             const modeBanner = showingHiddenOS
                 ? `<div class="px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/30 text-xs text-amber-200 flex items-center justify-between gap-2">
@@ -982,11 +1034,12 @@
             container.innerHTML = `
                 <div class="bg-[#1e293b] border border-[#334155] rounded-xl overflow-hidden shadow-md">
                     ${modeBanner}
-                    <div class="hidden md:grid md:grid-cols-[170px_200px_1fr_115px_130px] gap-4 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
+                    <div class="hidden md:grid md:grid-cols-[155px_185px_1fr_110px_175px_125px] gap-3 px-5 py-3 bg-[#0f172a]/70 border-b border-[#334155] text-xs font-bold uppercase tracking-wider text-slate-400">
                         <div>E-Gestor</div>
                         <div>Status</div>
                         <div>Equipamento</div>
                         <div>Ocultar</div>
+                        <div>Planilha</div>
                         <div class="text-right">Ação</div>
                     </div>
                     ${rowsHtml}
@@ -1269,6 +1322,7 @@
                 document.getElementById('osModel').value = item.model;
                 document.getElementById('osStatus').value = item.status;
                 document.getElementById('osHidden').checked = Boolean(item.hidden);
+                document.getElementById('osSpreadsheetLogged').checked = Boolean(item.spreadsheetLogged);
                 document.getElementById('osVisual').value = item.visual || '';
                 document.getElementById('osPower').value = item.power || '';
                 document.getElementById('osTests').value = item.tests || '';
@@ -1284,6 +1338,7 @@
                 document.getElementById('osModel').value = '';
                 document.getElementById('osStatus').value = 'Aguardando Proposta';
                 document.getElementById('osHidden').checked = false;
+                document.getElementById('osSpreadsheetLogged').checked = false;
                 document.getElementById('osVisual').value = '';
                 document.getElementById('osPower').value = '';
                 document.getElementById('osTests').value = '';
@@ -1534,6 +1589,7 @@
                 model,
                 status: document.getElementById('osStatus').value,
                 hidden: Boolean(document.getElementById('osHidden').checked),
+                spreadsheetLogged: Boolean(document.getElementById('osSpreadsheetLogged').checked),
                 visual: document.getElementById('osVisual').value.trim(),
                 power: document.getElementById('osPower').value.trim(),
                 tests: document.getElementById('osTests').value.trim(),
